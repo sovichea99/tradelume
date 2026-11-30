@@ -5,11 +5,14 @@ import Link from "next/link";
 import { Amount } from "@/components/accounts/amount";
 import { CreateAccountForm } from "@/components/accounts/create-account-form";
 import { LoadState } from "@/components/app/load-state";
+import { TradeList } from "@/components/trades/trade-list";
+import { buttonVariants } from "@/components/ui/button";
 import { describeAccount } from "@/lib/accounts/labels";
 import { useSelectedAccount } from "@/lib/accounts/selected";
 import type { Account } from "@/lib/api";
 import { useSession } from "@/lib/auth/session";
-import { useAccounts } from "@/lib/queries";
+import { cn } from "@/lib/utils";
+import { useAccounts, useMe, useTrades } from "@/lib/queries";
 
 export function Dashboard() {
   const session = useSession();
@@ -25,7 +28,7 @@ export function Dashboard() {
       ) : account ? (
         <>
           <AccountSummary account={account} />
-          <NoTrades account={account} />
+          <LatestTrades account={account} />
         </>
       ) : (
         <section className="panel flex max-w-3xl flex-col gap-8 p-6 motion-safe:animate-rise sm:p-8">
@@ -61,6 +64,26 @@ function AccountSummary({ account }: { account: Account }) {
   );
 }
 
+function LatestTrades({ account }: { account: Account }) {
+  const me = useMe();
+  const trades = useTrades({ accountId: account.id, size: 5 });
+  if (!me.data || !trades.data) {
+    return <LoadState error={me.error ?? trades.error} retry={() => void Promise.all([me.refetch(), trades.refetch()])} />;
+  }
+  if (trades.data.items.length === 0) return <NoTrades account={account} />;
+  return (
+    <section className="flex flex-col gap-4 motion-safe:animate-rise">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-heading text-2xl font-semibold">Latest trades</h2>
+        <Link href="/trades" className="text-sm underline decoration-gold decoration-2 underline-offset-4">
+          All trades
+        </Link>
+      </div>
+      <TradeList trades={trades.data.items} currency={account.currency} timezone={me.data.timezone} />
+    </section>
+  );
+}
+
 function NoTrades({ account }: { account: Account }) {
   const demo = account.type === "DEMO";
   return (
@@ -82,9 +105,14 @@ function NoTrades({ account }: { account: Account }) {
         <p className="text-pretty text-muted-foreground">
           {demo
             ? "You will buy and sell on the live chart with this virtual balance. That part is still being built."
-            : "Your equity curve, win rate and best days will appear here once trades can be recorded. That part is still being built."}
+            : "Add your first trade, and its profit or loss is worked out for you."}
         </p>
       </div>
+      {!demo && (
+        <Link href="/trades/new" className={cn(buttonVariants(), "h-11 px-5 text-base")}>
+          Add trade
+        </Link>
+      )}
     </section>
   );
 }

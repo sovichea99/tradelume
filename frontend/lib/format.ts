@@ -13,3 +13,20 @@ export function centsToDollars(cents: string): string {
   const decimals = (digits.slice(-2) + fraction).replace(/0+$/, "").padEnd(2, "0");
   return `${sign}${digits.slice(0, -2)}.${decimals}`;
 }
+
+/** Rounds half up to two decimals, for display. Works on the text, so it is exact. */
+export function roundToCents(value: string): string {
+  const negative = value.startsWith("-");
+  const [whole, fraction = ""] = value.replace("-", "").split(".");
+  let digits = BigInt(whole + fraction.slice(0, 2).padEnd(2, "0"));
+  if (fraction.length > 2 && fraction[2] >= "5") digits += BigInt(1);
+  const text = digits.toString().padStart(3, "0");
+  return `${negative && digits > BigInt(0) ? "-" : ""}${text.slice(0, -2)}.${text.slice(-2)}`;
+}
+
+/** Always shows the sign of a profit or loss, so that color is never the only signal. */
+export function formatPnl(value: string): string {
+  const rounded = roundToCents(value);
+  const sign = rounded.startsWith("-") || rounded === "0.00" ? "" : "+";
+  return sign + formatMoney(rounded);
+}

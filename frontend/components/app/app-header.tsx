@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/trades", label: "Trades" },
   { href: "/settings", label: "Settings" },
 ] as const;
 
@@ -35,19 +36,22 @@ export function AppHeader() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 sm:px-8">
         <Brand />
         <nav aria-label="Main" className="flex gap-1 max-sm:order-last max-sm:w-full">
-          {LINKS.map(({ href, label }) => (
+          {LINKS.map(({ href, label }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            return (
             <Link
               key={href}
               href={href}
-              aria-current={pathname === href ? "page" : undefined}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "border-b-2 px-2 py-1 text-sm font-medium transition-colors",
-                pathname === href ? "border-gold" : "border-transparent text-muted-foreground hover:text-foreground",
+                active ? "border-gold" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               {label}
             </Link>
-          ))}
+            );
+          })}
         </nav>
         <AccountSwitcher />
         <div className="ml-auto flex min-w-0 items-center gap-3">

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { ChoiceField } from "@/components/form/choice-field";
@@ -30,6 +31,7 @@ const CURRENCIES = [
 type Props = { type?: AccountType; onCreated?: () => void; onCancel?: () => void };
 
 export function CreateAccountForm({ type: initialType = "DEMO", onCreated, onCancel }: Props) {
+  const id = useId();
   const queryClient = useQueryClient();
   const form = useForm<Values>({
     resolver: zodResolver(createAccountSchema),
@@ -60,7 +62,7 @@ export function CreateAccountForm({ type: initialType = "DEMO", onCreated, onCan
         <ChoiceField legend="Dollar or cent?" options={CURRENCIES} {...form.register("currency")} />
         <div className="grid gap-6 sm:grid-cols-2">
           <TextField
-            id="new-account-name"
+            id={`${id}-name`}
             label="Account name"
             autoComplete="off"
             placeholder={demo ? "Practice" : "Main account"}
@@ -68,7 +70,7 @@ export function CreateAccountForm({ type: initialType = "DEMO", onCreated, onCan
             {...form.register("name")}
           />
           {demo ? (
-            <SelectField id="new-account-leverage" label="Leverage" error={errors.leverage?.message} {...form.register("leverage")}>
+            <SelectField id={`${id}-leverage`} label="Leverage" error={errors.leverage?.message} {...form.register("leverage")}>
               {LEVERAGES.map((leverage) => (
                 <option key={leverage} value={leverage} className="bg-card">
                   1:{leverage}
@@ -76,12 +78,12 @@ export function CreateAccountForm({ type: initialType = "DEMO", onCreated, onCan
               ))}
             </SelectField>
           ) : (
-            <TextField id="new-account-broker" label="Broker" autoComplete="off" placeholder="Optional" error={errors.broker?.message} {...form.register("broker")} />
+            <TextField id={`${id}-broker`} label="Broker" autoComplete="off" placeholder="Optional" error={errors.broker?.message} {...form.register("broker")} />
           )}
         </div>
         <div className="flex flex-col gap-3">
           <TextField
-            id="new-account-balance"
+            id={`${id}-balance`}
             label={`Starting balance (${UNIT[currency]})`}
             inputMode="decimal"
             autoComplete="off"

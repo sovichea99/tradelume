@@ -63,6 +63,38 @@ export type CreateAccountInput = {
 export type UpdateAccountInput = { name: string; broker: string | null; startBalance: string | null };
 export type Account = CreateAccountInput & { id: string; createdAt: string };
 
+export type TradeSide = "BUY" | "SELL";
+export type TradeStatus = "OPEN" | "CLOSED";
+export type TradeFields = {
+  side: TradeSide;
+  lot: string;
+  entryPrice: string;
+  exitPrice: string | null;
+  stopLoss: string | null;
+  takeProfit: string | null;
+  fees: string;
+  openedAt: string;
+  closedAt: string | null;
+  notes: string | null;
+  emotion: string | null;
+  rating: number | null;
+};
+export type Trade = TradeFields & {
+  id: string;
+  accountId: string;
+  symbol: string;
+  status: TradeStatus;
+  /** In the currency of the account. */
+  pnl: string | null;
+  tradingDate: string | null;
+  version: number;
+  createdAt: string;
+};
+export type TradeFilter = { accountId?: string; status?: TradeStatus; side?: TradeSide; from?: string; to?: string; page?: number; size?: number };
+export type Page<T> = { items: T[]; page: number; size: number; total: number };
+type Used = { used: number; limit: number | null };
+export type Usage = { plan: "FREE" | "PRO"; tradesThisMonth: Used; personalAccounts: Used };
+
 /** The only place that calls the backend. Add a typed function here for every endpoint. */
 export const api = {
   register: (input: RegisterInput) => authenticate("/auth/register", input),
@@ -84,8 +116,25 @@ export const api = {
   accounts: () => request<Account[]>("GET", "/accounts"),
   createAccount: (input: CreateAccountInput) => request<Account>("POST", "/accounts", input),
   updateAccount: (id: string, input: UpdateAccountInput) => request<Account>("PUT", `/accounts/${encodeURIComponent(id)}`, input),
+  usage: () => request<Usage>("GET", "/me/usage"),
   archiveAccount: (id: string) => request<void>("DELETE", `/accounts/${encodeURIComponent(id)}`),
+
+  trades: (filter: TradeFilter) => request<Page<Trade>>("GET", `/trades${toQuery(filter)}`),
+  trade: (id: string) => request<Trade>("GET", `/trades/${encodeURIComponent(id)}`),
+  createTrade: (accountId: string, input: TradeFields) => request<Trade>("POST", "/trades", { ...input, accountId }),
+  updateTrade: (id: string, version: number, input: TradeFields) =>
+    request<Trade>("PUT", `/trades/${encodeURIComponent(id)}`, { ...input, version }),
+  deleteTrade: (id: string) => request<void>("DELETE", `/trades/${encodeURIComponent(id)}`),
 };
+
+function toQuery(values: Record<string, string | number | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined) query.set(name, String(value));
+  }
+  const text = query.toString();
+  return text && `?${text}`;
+}
 
 /** Sends an authenticated request. An expired access token is replaced once. */
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {

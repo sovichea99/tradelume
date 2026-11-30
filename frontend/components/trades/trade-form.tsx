@@ -1,0 +1,146 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useId, useLayoutEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
+
+import { ChoiceField } from "@/components/form/choice-field";
+import { SaveRow } from "@/components/form/save-row";
+import { SelectField } from "@/components/form/select-field";
+import { TextField } from "@/components/form/text-field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
+import { UNIT } from "@/lib/accounts/labels";
+import { api, ApiError, type Account, type Trade } from "@/lib/api";
+import { showFormError } from "@/lib/form-error";
+import { useTradeChanged } from "@/lib/queries";
+import { toLocalInput } from "@/lib/time";
+import { tradeSchema, toFields, toForm, toMoment, type TradeForm as Values } from "@/lib/trades/schema";
+
+const SIDES = [
+  { value: "BUY", title: "Buy", text: "Profits when the price rises." },
+  { value: "SELL", title: "Sell", text: "Profits when the price falls." },
+];
+const SKIPPED = "This time doesn't exist: the clock skips it that day.";
+
+type Props = {
+  account: Account;
+  timezone: string;
+  /** Null to add a trade. */
+  trade: Trade | null;
+  onSaved?: (saved: Trade) => void;
+  onConflict?: () => void;
+  children?: React.ReactNode;
+};
+
+export function TradeForm({ account, timezone, trade, onSaved, onConflict, children }: Props) {
+  // Next.js can keep another trade form in the page, hidden. Equal ids would mix up their labels.
+  const id = useId();
+  const router = useRouter();
+  const changed = useTradeChanged();
+  const form = useForm<Values>({ resolver: zodResolver(tradeSchema), defaultValues: toForm(trade, timezone) });
+  const { errors } = form.formState;
+  const closed = useWatch({ control: form.control, name: "closed" });
+  const { reset } = form;
+
+  // Next.js keeps hidden pages in memory. A finished new trade must not come back as a draft.
+  useLayoutEffect(() => () => reset(toForm(trade, timezone)), [reset, trade, timezone]);
+
+  const save = useMutation({
+    mutationFn: ({ values, openedAt, closedAt }: { values: Values; openedAt: string; closedAt: string | null }) => {
+      const fields = toFields(values, openedAt, closedAt);
+      return trade ? api.updateTrade(trade.id, trade.version, fields) : api.createTrade(account.id, fields);
+    },
+    onSuccess: (saved) => {
+      changed(saved.id, saved);
+      onSaved?.(saved);
+      router.push("/trades");
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "CONFLICT") onConflict?.();
+      showFormError(
+        error,
+        ["side", "lot", "entryPrice", "exitPrice", "stopLoss", "takeProfit", "fees", "openedAt", "closedAt", "notes", "emotion", "rating"],
+        form.setError,
+      );
+    },
+  });
+
+  const submit = form.handleSubmit((values) => {
+    const openedAt = toMoment(values.openedAt, trade?.openedAt, timezone);
+    const closedAt = values.closed ? toMoment(values.closedAt, trade?.closedAt, timezone) : null;
+    if (!openedAt) form.setError("openedAt", { message: SKIPPED }, { shouldFocus: true });
+    else if (values.closed && !closedAt) form.setError("closedAt", { message: SKIPPED }, { shouldFocus: true });
+    else save.mutate({ values, openedAt, closedAt });
+  });
+
+  const zone = `Time in ${timezone.replaceAll("_", " ")}.`;
+  const price = { inputMode: "decimal", autoComplete: "off" } as const;
+  const closedField = form.register("closed", {
+    onChange: (event: { target: { checked: boolean } }) => {
+      if (event.target.checked && !form.getValues("closedAt")) form.setValue("closedAt", toLocalInput(new Date(), timezone));
+    },
+  });
+
+  return (
+    <form noValidate onSubmit={submit} className="panel p-6 sm:p-8">
+      <FieldGroup className="gap-7">
+        <ChoiceField legend="Side" options={SIDES} {...form.register("side")} />
+        <div className="grid gap-6 sm:grid-cols-2">
+          <TextField id={`${id}-lot`} label={account.currency === "USC" ? "Lot (cent lots)" : "Lot"} {...price} placeholder="0.10" error={errors.lot?.message} {...form.register("lot")} />
+          <TextField id={`${id}-entry`} label="Entry price" {...price} placeholder="2650.00" error={errors.entryPrice?.message} {...form.register("entryPrice")} />
+          <TextField id={`${id}-sl`} label="Stop loss" {...price} placeholder="Optional" error={errors.stopLoss?.message} {...form.register("stopLoss")} />
+          <TextField id={`${id}-tp`} label="Take profit" {...price} placeholder="Optional" error={errors.takeProfit?.message} {...form.register("takeProfit")} />
+          <TextField id={`${id}-opened`} label="Opened" type="datetime-local" step="1" hint={zone} error={errors.openedAt?.message} {...form.register("openedAt")} />
+          <TextField
+            id={`${id}-fees`}
+            label={`Fees (${UNIT[account.currency]})`}
+            {...price}
+            inputMode="text"
+            placeholder="0.00"
+            hint="Costs are positive. A credit, such as positive swap, is negative."
+            error={errors.fees?.message}
+            {...form.register("fees")}
+          />
+        </div>
+
+        <div className="flex flex-col gap-6 border-y py-6">
+          <label className="flex w-fit cursor-pointer items-center gap-3 font-medium">
+            <input type="checkbox" className="size-5 accent-gold" {...closedField} />
+            This trade is closed
+          </label>
+          {closed && (
+            <div className="grid gap-6 motion-safe:animate-rise sm:grid-cols-2">
+              <TextField id={`${id}-exit`} label="Exit price" {...price} placeholder="2655.50" error={errors.exitPrice?.message} {...form.register("exitPrice")} />
+              <TextField id={`${id}-closed`} label="Closed" type="datetime-local" step="1" hint={zone} error={errors.closedAt?.message} {...form.register("closedAt")} />
+            </div>
+          )}
+        </div>
+
+        <Field data-invalid={Boolean(errors.notes)}>
+          <FieldLabel htmlFor={`${id}-notes`}>Notes</FieldLabel>
+          <Textarea id={`${id}-notes`} rows={4} placeholder="Why did you take this trade?" className="text-base md:text-base" aria-invalid={Boolean(errors.notes)} {...form.register("notes")} />
+          <FieldError>{errors.notes?.message}</FieldError>
+        </Field>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <TextField id={`${id}-emotion`} label="Emotion" autoComplete="off" placeholder="Calm, rushed, unsure" error={errors.emotion?.message} {...form.register("emotion")} />
+          <SelectField id={`${id}-rating`} label="How well did you follow your plan?" error={errors.rating?.message} {...form.register("rating")}>
+            <option value="" className="bg-card">
+              No rating
+            </option>
+            {["1, not at all", "2", "3", "4", "5, completely"].map((text, index) => (
+              <option key={text} value={index + 1} className="bg-card">
+                {text}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <SaveRow label={trade ? "Save trade" : "Add trade"} pending={save.isPending} error={errors.root?.message}>
+          {children}
+        </SaveRow>
+      </FieldGroup>
+    </form>
+  );
+}
