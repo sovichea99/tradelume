@@ -7,7 +7,7 @@ Help traders record trades, see daily profit or loss, control risk and watch the
 - A journal for day trading. It never places real orders, holds money or connects to a broker.
 - The market chart shows real-time prices.
 - **Personal account:** trades made elsewhere, typed in by hand.
-- **Demo account:** provided by us with virtual money. Users buy and sell on the live chart, and the server fills at the live price.
+- **Demo account:** provided by us with virtual money. Users can open one now; buying and selling on the live chart comes later (see Later), and the app says so.
 - A user creates their own demo account: 10 to 1,000 USD, or 1,000 to 10,000 cents, with leverage from 1:100 to 1:2000. One active demo account per currency.
 - Both kinds can be a **dollar** account (USD) or a **cent** account (USC, 100 = 1 USD). 1 cent lot is 1/100 of a normal lot.
 
@@ -17,7 +17,6 @@ Help traders record trades, see daily profit or loss, control risk and watch the
 | Auth | Register, login, refresh, logout |
 | Account | Personal and demo accounts, each dollar or cent, with an account switcher |
 | Trades | Create, edit, close, delete. Buy/sell, lot, entry, exit, SL, TP, fees, notes, screenshot |
-| Demo trading | Buy/sell at the live price with virtual money, close by hand, stop loss and take profit, reset the balance |
 | Live chart | Candlesticks, 1m/5m/15m/1h/4h/1D, current bid/ask, stale-price indicator |
 | Daily P/L | Calendar with green/red days, daily total, monthly total |
 | Dashboard | Equity curve, win rate, profit factor, average win/loss, max drawdown, best/worst day |
@@ -27,6 +26,7 @@ Help traders record trades, see daily profit or loss, control risk and watch the
 | Settings | Timezone, day cutoff time, risk limits |
 
 ## Later
+- Demo trading: buy/sell at the live price with virtual money, close by hand, stop loss and take profit, reset the balance
 - Goals: daily/monthly profit target with progress bar
 - Alerts: price and daily loss limit
 - MT4/MT5 CSV import, report export
@@ -46,7 +46,7 @@ Help traders record trades, see daily profit or loss, control risk and watch the
 - Saving a closed trade updates the calendar and dashboard immediately.
 - P/L matches a manual calculation to the cent.
 - A day is assigned using the user's timezone and cutoff.
-- A demo trade is priced by the server only. It is refused while the price is stale or the market is closed.
+- Later: a demo trade is priced by the server only, and refused while the price is stale or the market is closed.
 - A trade cannot be typed into a demo account by hand, or opened on the chart in a personal account.
 - The same trade shows the same number in a dollar and a cent account, in its own unit (55.00 USD, 55.00 cents).
 - Opening more browser tabs does not open more provider connections.

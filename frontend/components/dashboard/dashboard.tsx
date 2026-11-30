@@ -104,7 +104,7 @@ function NoTrades({ account }: { account: Account }) {
         <h2 className="font-heading text-2xl font-semibold">{demo ? "Practice trading is coming" : "No trades yet"}</h2>
         <p className="text-pretty text-muted-foreground">
           {demo
-            ? "You will buy and sell on the live chart with this virtual balance. That part is still being built."
+            ? "You will buy and sell on the live chart with this virtual balance. This is planned for later."
             : "Add your first trade, and its profit or loss is worked out for you."}
         </p>
       </div>

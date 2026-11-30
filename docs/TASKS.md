@@ -30,12 +30,6 @@ One item per session. Tick it when tests pass.
 - [ ] 3.6 Chart UI with timeframes, bid/ask and stale state
 - [ ] 3.7 Real provider client
 
-## Demo trading (after Week 3)
-- [ ] 3.8 Open and close demo trades at the live bid/ask (server-side fill, stale and closed-market checks, idempotent requests) + tests
-- [ ] 3.9 Stop loss and take profit triggered by ticks, safe across restarts + concurrency tests
-- [ ] 3.10 Buy/sell panel on the chart, open positions with live floating P/L
-- [ ] 3.11 Balance checks and demo reset
-
 ## Week 4: Daily P/L and dashboard
 - [ ] 4.1 Daily summary recompute in the trade transaction + concurrency test
 - [ ] 4.2 Rebuild when timezone or cutoff changes
@@ -56,6 +50,11 @@ One item per session. Tick it when tests pass.
 - [ ] 6.4 Health checks, structured logs
 
 ## Later
+- [ ] Demo trading: settle first whether the price provider allows saving fill prices (PRICE_PROVIDERS.md)
+- [ ] Demo trading: Open and close demo trades at the live bid/ask (server-side fill, stale and closed-market checks, idempotent requests) + tests
+- [ ] Demo trading: Stop loss and take profit triggered by ticks, safe across restarts + concurrency tests
+- [ ] Demo trading: Buy/sell panel on the chart, open positions with live floating P/L
+- [ ] Demo trading: Balance checks and demo reset
 - [ ] Goals, alerts, CSV import, report export, chart markers
 - [ ] Email verification, password reset, Google login
 - [ ] Redis, multiple backend instances

@@ -67,7 +67,7 @@ net pnl = gross - fees
 
 **Cent accounts (USC):** 1 cent lot is 1/100 of a normal lot, and amounts are in cents. The two factors of 100 cancel out, so every formula here is used unchanged and gives cents: the example above is 54.30 cents. Divide by 100 only to show dollars. Never add amounts of different currencies.
 
-**Demo margin** (from task 3.8): `margin = price × lot × 100 / leverage`, in the account's currency.
+**Demo margin** (later, with demo trading): `margin = price × lot × 100 / leverage`, in the account's currency.
 
 **Trading date** (from `closed_at`)
 ```

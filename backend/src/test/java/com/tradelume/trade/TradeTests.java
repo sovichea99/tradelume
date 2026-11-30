@@ -195,7 +195,7 @@ class TradeTests extends ApiTest {
 		String demo = account(this.user, "DEMO", "USC");
 		create(this.user, demo).expectInvalid("accountId");
 
-		// As the demo trading of task 3.8 will write it
+		// As demo trading will write it later
 		UUID id = this.jdbc.sql("""
 				INSERT INTO trades (user_id, account_id, side, lot, entry_price, opened_at)
 				VALUES (?, ?, 'BUY', 0.10, 2650, '2026-01-05T08:00:00Z') RETURNING id
