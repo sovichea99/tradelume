@@ -12,14 +12,19 @@ Base path `/api/v1`. JSON. All endpoints need `Authorization: Bearer <token>` un
 { "type": "about:blank", "title": "Validation failed", "status": 400,
   "code": "VALIDATION_ERROR", "errors": [{ "field": "lot", "message": "must be greater than 0" }] }
 ```
-| Status | Meaning |
-|---|---|
-| 400 | Invalid input |
-| 401 | Missing or expired token |
-| 403 | Plan limit reached (`PLAN_LIMIT_REACHED`) |
-| 404 | Not found, or belongs to another user |
-| 409 | Duplicate, or stale `version` |
-| 429 | Rate limited |
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | A field or parameter is invalid; `errors` lists each one |
+| 400, 405, 406, 413, 415 | `MALFORMED_REQUEST` | Unreadable body, or wrong method, media type or size |
+| 401 | `UNAUTHORIZED` | Missing or expired token |
+| 403 | `PLAN_LIMIT_REACHED` | Plan limit reached |
+| 404 | `NOT_FOUND` | Not found, or belongs to another user; also an unknown API version |
+| 409 | `CONFLICT` | Duplicate, or stale `version` |
+| 429 | `RATE_LIMITED` | Rate limited |
+| 500 | `INTERNAL_ERROR` | Unexpected error; details are only in the server log |
+
+`errors` is present only with `VALIDATION_ERROR`. `detail` and `instance` may also be present; clients should rely on `code`.
+In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in production.
 
 ## Auth (public)
 | Method | Path | Body | Result |

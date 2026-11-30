@@ -7,7 +7,7 @@ One item per session. Tick it when tests pass.
 - [x] 1.2 Generate the backend (Boot latest stable 4.x, Java 21, Maven, `com.goldtracker`) into `backend/`, keeping `backend/CLAUDE.md`. Load the root `.env` with `spring.config.import=optional:file:../.env[.properties]`
 - [ ] 1.3 Generate the frontend. `create-next-app` refuses a non-empty folder, so generate it in a temp folder and copy it into `frontend/`, keeping `frontend/CLAUDE.md`. Add shadcn/ui and a `typecheck` script (`tsc --noEmit`)
 - [x] 1.4 Flyway `V1__init.sql` from DATABASE.md + Testcontainers base test
-- [ ] 1.5 Error handling, Clock bean, JSON decimals as strings, API versioning, Swagger (confirm springdoc supports this Boot version)
+- [x] 1.5 Error handling, Clock bean, JSON decimals as strings, API versioning, Swagger (confirm springdoc supports this Boot version)
 - [ ] 1.6 Backend auth: register, login, refresh rotation, logout, rate limit + tests
 - [ ] 1.7 Frontend: API client, login/register, protected layout, `/api` rewrite
 - [ ] 1.8 GitHub Actions: backend tests, frontend lint + typecheck + build

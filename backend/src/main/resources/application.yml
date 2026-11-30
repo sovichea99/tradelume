@@ -14,3 +14,10 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+
+# Off unless the dev profile turns it on, so production can never expose it by accident.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
