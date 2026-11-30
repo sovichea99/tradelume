@@ -64,5 +64,5 @@ Help traders record trades, see daily profit or loss, control risk and watch the
 The numbers are placeholders, kept in configuration.
 
 ## Open decisions
-1. **Price provider:** compare Twelve Data, Finnhub, Polygon and OANDA for XAU/USD coverage, streaming, bid/ask and limits. Until chosen, use the fake provider.
+1. **Price provider:** Tiingo free plan while the app has one private user, see PRICE_PROVIDERS.md. The fake provider is used until task 3.7.
 2. **Redistribution license:** check that the provider allows showing its prices to other users before launching publicly. Many free tiers do not. Demo trading depends on this too, because every user sees and trades on these prices.

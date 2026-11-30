@@ -22,7 +22,7 @@ One item per session. Tick it when tests pass.
 - [x] 2.7 Screenshot upload
 
 ## Week 3: Live chart
-- [ ] 3.1 Choose the price provider (PRD open decisions)
+- [x] 3.1 Choose the price provider (PRD open decisions)
 - [ ] 3.2 `PriceProvider` interface + fake provider
 - [ ] 3.3 Feed service: reconnect, throttle, stale detection
 - [ ] 3.4 STOMP broadcast with JWT on CONNECT
