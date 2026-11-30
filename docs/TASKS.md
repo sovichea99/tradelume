@@ -8,7 +8,7 @@ One item per session. Tick it when tests pass.
 - [ ] 1.3 Generate the frontend. `create-next-app` refuses a non-empty folder, so generate it in a temp folder and copy it into `frontend/`, keeping `frontend/CLAUDE.md`. Add shadcn/ui and a `typecheck` script (`tsc --noEmit`)
 - [x] 1.4 Flyway `V1__init.sql` from DATABASE.md + Testcontainers base test
 - [x] 1.5 Error handling, Clock bean, JSON decimals as strings, API versioning, Swagger (confirm springdoc supports this Boot version)
-- [ ] 1.6 Backend auth: register, login, refresh rotation, logout, rate limit + tests
+- [x] 1.6 Backend auth: register, login, refresh rotation, logout, rate limit + tests
 - [ ] 1.7 Frontend: API client, login/register, protected layout, `/api` rewrite
 - [ ] 1.8 GitHub Actions: backend tests, frontend lint + typecheck + build
 
@@ -45,7 +45,7 @@ One item per session. Tick it when tests pass.
 
 ## Deployment
 - [ ] 6.1 Backend (temurin 21 JRE, layered jar) and frontend Dockerfiles
-- [ ] 6.2 Compose services for backend, frontend and Nginx (WebSocket upgrade, TLS)
+- [ ] 6.2 Compose services for backend, frontend and Nginx (WebSocket upgrade, TLS; trust the forwarded client IP only from Nginx, the auth rate limits depend on it)
 - [ ] 6.3 Database backups and a tested restore
 - [ ] 6.4 Health checks, structured logs
 

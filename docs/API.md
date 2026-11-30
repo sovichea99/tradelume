@@ -34,6 +34,13 @@ In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in
 | POST | /auth/refresh | refresh cookie | 200 access token + new cookie |
 | POST | /auth/logout | refresh cookie | 204, cookie cleared |
 
+- `email` is case-insensitive, up to 254 characters. `password` is at least 8 characters and at most 72 bytes in UTF-8. `displayName` is 1-100 characters
+- Register returns 409 for an email that is already registered. Login returns the same 401 for an unknown email and a wrong password
+- The cookie is `refresh_token`: HttpOnly, SameSite=Strict, Secure in production, path `/api/v1/auth`. Each token works once; using an old one returns 401 and revokes the whole family
+- Logout always returns 204, also without a valid cookie
+- Limits per client IP (IPv6: per /64): login 10 per minute, register 5 per hour, refresh 30 per minute. 429 has a `Retry-After` header in seconds
+- The `Authorization` header is ignored on these endpoints
+
 ```json
 { "accessToken": "eyJ...", "expiresIn": 900, "user": { "id": "...", "email": "a@example.com", "displayName": "A" } }
 ```

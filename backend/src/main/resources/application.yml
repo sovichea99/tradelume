@@ -15,6 +15,17 @@ spring:
     properties:
       hibernate.jdbc.time_zone: UTC
 
+app:
+  auth:
+    jwt-secret: ${JWT_SECRET}
+    access-ttl: ${JWT_ACCESS_TTL:15m}
+    refresh-ttl: ${JWT_REFRESH_TTL:30d}
+    cookie-secure: true
+    rate-limits:
+      login: { requests: 10, period: 1m }
+      register: { requests: 5, period: 1h }
+      refresh: { requests: 30, period: 1m }
+
 # Off unless the dev profile turns it on, so production can never expose it by accident.
 springdoc:
   api-docs:

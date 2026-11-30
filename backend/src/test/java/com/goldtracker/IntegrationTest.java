@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Import;
  * so each test must create its own data or run in a rolled-back transaction.
  */
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest
+@SpringBootTest(properties = { "app.auth.jwt-secret=test-secret-with-at-least-32-bytes-0123456789",
+		// Tests share one client IP
+		"app.auth.rate-limits.login.requests=100000", "app.auth.rate-limits.register.requests=100000",
+		"app.auth.rate-limits.refresh.requests=100000" })
 public abstract class IntegrationTest {
 }
