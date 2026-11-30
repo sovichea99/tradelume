@@ -1,0 +1,167 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+  --color-gold: var(--gold);
+  --color-molten: var(--molten);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-hanken);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-bricolage);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light dark;
+  --background: oklch(0.972 0.005 215);
+  --foreground: oklch(0.25 0.03 225);
+  --card: oklch(0.995 0.002 215);
+  --card-foreground: oklch(0.25 0.03 225);
+  --popover: oklch(0.995 0.002 215);
+  --popover-foreground: oklch(0.25 0.03 225);
+  --primary: oklch(0.28 0.035 225);
+  --primary-foreground: oklch(0.98 0.005 215);
+  --secondary: oklch(0.935 0.009 215);
+  --secondary-foreground: oklch(0.25 0.03 225);
+  --muted: oklch(0.945 0.008 215);
+  --muted-foreground: oklch(0.47 0.025 225);
+  --accent: oklch(0.93 0.03 85);
+  --accent-foreground: oklch(0.25 0.03 225);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.885 0.012 215);
+  --input: oklch(0.86 0.014 215);
+  --ring: oklch(0.6 0.11 80);
+  --gold: oklch(0.74 0.135 84);
+  --molten: oklch(0.76 0.185 55);
+  --radius: 0.375rem;
+  --chart-1: var(--gold);
+  --chart-2: var(--molten);
+  --chart-3: var(--foreground);
+  --chart-4: var(--muted-foreground);
+  --chart-5: var(--border);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.19 0.022 225);
+    --foreground: oklch(0.94 0.01 215);
+    --card: oklch(0.225 0.025 225);
+    --card-foreground: oklch(0.94 0.01 215);
+    --popover: oklch(0.225 0.025 225);
+    --popover-foreground: oklch(0.94 0.01 215);
+    --primary: oklch(0.83 0.12 86);
+    --primary-foreground: oklch(0.22 0.03 225);
+    --secondary: oklch(0.28 0.027 225);
+    --secondary-foreground: oklch(0.94 0.01 215);
+    --muted: oklch(0.26 0.025 225);
+    --muted-foreground: oklch(0.72 0.02 215);
+    --accent: oklch(0.33 0.05 85);
+    --accent-foreground: oklch(0.94 0.01 215);
+    --destructive: oklch(0.7 0.18 24);
+    --border: oklch(0.33 0.026 225);
+    --input: oklch(0.37 0.028 225);
+    --ring: oklch(0.75 0.12 84);
+    --gold: oklch(0.81 0.13 86);
+    --molten: oklch(0.8 0.17 60);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Motion. Every element is fully visible without animation support. */
+@theme {
+  --animate-rise: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-cast: cast 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-stamp: stamp 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(1.25rem);
+    }
+  }
+  /* A bar is poured from the bottom up, then loses its heat. */
+  @keyframes cast {
+    from {
+      clip-path: inset(100% 0 0 0);
+      filter: brightness(1.5) saturate(1.8) hue-rotate(-20deg);
+    }
+    60% {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(1.9) rotate(6deg);
+    }
+  }
+}
+
+/* Runs an animation as the element scrolls into view, where the browser supports it. */
+@utility on-scroll {
+  @supports (animation-timeline: view()) {
+    animation-timeline: view();
+    animation-range: entry 10% entry 90%;
+  }
+  @supports not (animation-timeline: view()) {
+    animation: none;
+  }
+}

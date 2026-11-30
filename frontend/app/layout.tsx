@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+import { Bricolage_Grotesque, Geist_Mono, Hanken_Grotesk } from "next/font/google";
+import "./globals.css";
+
+const heading = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], axes: ["opsz", "wdth"] });
+const sans = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"] });
+const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  title: "Gold Trading Manager",
+  description: "Record gold trades, see daily profit and loss, and control risk next to a live XAU/USD chart.",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en" className={`${heading.variable} ${sans.variable} ${mono.variable} scroll-smooth bg-background antialiased motion-reduce:scroll-auto`}>
+      <body className="min-h-dvh">{children}</body>
+    </html>
+  );
+}

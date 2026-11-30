@@ -2,7 +2,7 @@
 
 Track gold trades, daily profit/loss and risk, next to a real-time XAU/USD chart.
 
-**Status:** planning complete, no application code yet. Progress is in [docs/TASKS.md](docs/TASKS.md).
+**Status:** in development. Progress is in [docs/TASKS.md](docs/TASKS.md).
 
 ## Stack
 Next.js · Spring Boot 4 (Java 21) · PostgreSQL · Docker Compose
