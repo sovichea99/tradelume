@@ -39,6 +39,9 @@ export function SettingsForm({ me }: { me: Me }) {
       }),
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKeys.me, updated);
+      // A new timezone or cutoff moves trades to other days.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.trades });
+      void queryClient.invalidateQueries({ queryKey: ["trade"] });
       form.reset(toValues(updated));
     },
     onError: (error) => showFormError(error, ["displayName", "timezone", "dayCutoff", "dailyLossLimit", "maxTradesPerDay"], form.setError),
@@ -78,7 +81,7 @@ export function SettingsForm({ me }: { me: Me }) {
             id="settings-cutoff"
             label="Day cutoff"
             type="time"
-            hint="Trades closed from this time count for the next day. 00:00 uses normal days."
+            hint="Trades closed from this time count for the next day. 00:00 uses normal days. A change also moves your past trades."
             error={errors.dayCutoff?.message}
             {...form.register("dayCutoff")}
           />

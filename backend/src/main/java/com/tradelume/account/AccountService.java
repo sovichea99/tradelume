@@ -63,6 +63,12 @@ public class AccountService {
 			.orElseThrow(() -> ApiException.notFound("Account not found."));
 	}
 
+	/** Locks all accounts of the user, also archived ones, until the end of the transaction. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void lockAll(UUID userId) {
+		this.accounts.findAllAndLock(userId);
+	}
+
 	@Transactional(readOnly = true)
 	public long countActivePersonal(UUID userId) {
 		return this.accounts.countByUserIdAndTypeAndArchivedAtIsNull(userId, AccountType.PERSONAL);

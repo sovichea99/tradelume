@@ -4,8 +4,10 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 
+import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -14,13 +16,38 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SummaryService {
 
+	private static final int BATCH = 500;
+
 	private final JdbcClient jdbc;
+
+	private final JdbcOperations batch;
 
 	private final Clock clock;
 
-	SummaryService(JdbcClient jdbc, Clock clock) {
+	SummaryService(JdbcClient jdbc, JdbcOperations batch, Clock clock) {
 		this.jdbc = jdbc;
+		this.batch = batch;
 		this.clock = clock;
+	}
+
+	/** Replaces all totals of a user. The caller holds the locks of all their accounts. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void replaceAll(UUID userId, List<AccountDay> days) {
+		this.jdbc.sql("DELETE FROM daily_summaries WHERE user_id = ?").param(userId).update();
+		OffsetDateTime now = OffsetDateTime.ofInstant(this.clock.instant(), ZoneOffset.UTC);
+		this.batch.batchUpdate("""
+				INSERT INTO daily_summaries (user_id, account_id, date, pnl, trade_count, wins, losses, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+				""", days, BATCH, (statement, day) -> {
+			statement.setObject(1, userId);
+			statement.setObject(2, day.accountId());
+			statement.setObject(3, day.date());
+			statement.setBigDecimal(4, day.pnl());
+			statement.setLong(5, day.tradeCount());
+			statement.setLong(6, day.wins());
+			statement.setLong(7, day.losses());
+			statement.setObject(8, now);
+		});
 	}
 
 	/** Replaces the totals of a day. The caller holds the lock of the account. */

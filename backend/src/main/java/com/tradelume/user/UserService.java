@@ -2,11 +2,13 @@ package com.tradelume.user;
 
 import java.time.Clock;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.tradelume.common.error.ApiException;
 import com.tradelume.common.error.ErrorCode;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,10 +22,13 @@ public class UserService {
 
 	private final UserRepository users;
 
+	private final ApplicationEventPublisher events;
+
 	private final Clock clock;
 
-	UserService(UserRepository users, Clock clock) {
+	UserService(UserRepository users, ApplicationEventPublisher events, Clock clock) {
 		this.users = users;
+		this.events = events;
 		this.clock = clock;
 	}
 
@@ -62,9 +67,14 @@ public class UserService {
 
 	@Transactional
 	User updateSettings(UUID id, UpdateSettingsRequest request) {
-		User user = get(id);
-		user.updateSettings(request.displayName(), request.timezone(), LocalTime.parse(request.dayCutoff()),
-				request.dailyLossLimit(), request.maxTradesPerDay(), this.clock.instant());
+		User user = getAndLock(id);
+		LocalTime cutoff = LocalTime.parse(request.dayCutoff());
+		boolean moved = !user.getTimezone().equals(request.timezone()) || !user.getDayCutoff().equals(cutoff);
+		user.updateSettings(request.displayName(), request.timezone(), cutoff, request.dailyLossLimit(),
+				request.maxTradesPerDay(), this.clock.instant());
+		if (moved) {
+			this.events.publishEvent(new TradingDayChanged(id, ZoneId.of(request.timezone()), cutoff));
+		}
 		return user;
 	}
 

@@ -3,9 +3,11 @@ package com.tradelume.trade;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.tradelume.summary.AccountDay;
 import com.tradelume.summary.DayTotals;
 import jakarta.persistence.LockModeType;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +30,14 @@ interface TradeRepository extends Repository<Trade, UUID>, JpaSpecificationExecu
 			from Trade t
 			where t.userId = :userId and t.accountId = :accountId and t.tradingDate = :date and t.deletedAt is null""")
 	DayTotals totals(UUID userId, UUID accountId, LocalDate date);
+
+	@Query("""
+			select new com.tradelume.summary.AccountDay(t.accountId, t.tradingDate, sum(t.pnl), count(t),
+				count(case when t.pnl > 0 then 1 end), count(case when t.pnl < 0 then 1 end))
+			from Trade t
+			where t.userId = :userId and t.tradingDate is not null and t.deletedAt is null
+			group by t.accountId, t.tradingDate""")
+	List<AccountDay> totals(UUID userId);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select t from Trade t where t.id = :id and t.userId = :userId and t.deletedAt is null")

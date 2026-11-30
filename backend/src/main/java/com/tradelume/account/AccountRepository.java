@@ -27,6 +27,11 @@ interface AccountRepository extends Repository<Account, UUID> {
 	@Query("select a from Account a where a.id = :id and a.userId = :userId")
 	Optional<Account> findAndLock(UUID id, UUID userId);
 
+	/** Always in the same order, so that two transactions cannot wait for each other. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select a from Account a where a.userId = :userId order by a.id")
+	List<Account> findAllAndLock(UUID userId);
+
 	Optional<Account> findByIdAndUserIdAndArchivedAtIsNull(UUID id, UUID userId);
 
 }

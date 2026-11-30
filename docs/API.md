@@ -61,6 +61,7 @@ In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in
   "dayCutoff": "17:00", "dailyLossLimit": "250.00", "maxTradesPerDay": 5 }
 ```
 - `displayName` 1-100 characters; `timezone` is an IANA region such as `Asia/Phnom_Penh`, not an offset; `dayCutoff` is `HH:mm`
+- Changing `timezone` or `dayCutoff` also moves all closed trades to their new trading date and rebuilds the daily summaries, all or nothing. A trade keeps its `version`
 - `dailyLossLimit` is null for no limit, otherwise greater than 0; `maxTradesPerDay` is null or 1-1000
 
 `/me/usage` (a `limit` of null means unlimited):
