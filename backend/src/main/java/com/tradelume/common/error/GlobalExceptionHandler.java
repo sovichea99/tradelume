@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** Reports every error as RFC 9457 problem JSON with a {@code code}, as described in docs/API.md. */
 @RestControllerAdvice
@@ -77,6 +78,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		log.error("Unexpected error", ex);
 		return respond(ex, HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_ERROR,
 				"An unexpected error occurred.", new HttpHeaders(), request);
+	}
+
+	@Override
+	protected @Nullable ResponseEntity<Object> handleNoResourceFoundException(NoResourceFoundException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		return respond(ex, HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Not found.", headers, request);
 	}
 
 	@Override

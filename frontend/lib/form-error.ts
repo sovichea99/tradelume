@@ -19,6 +19,12 @@ export function describe(error: unknown): string {
   return error.message;
 }
 
+/** For data that could not be loaded. The user did nothing wrong, so server details would not help. */
+export function describeLoadError(error: unknown): string {
+  const explain = error instanceof ApiError && (error.code === "UNREACHABLE" || error.code === "RATE_LIMITED");
+  return explain ? describe(error) : "This couldn't be loaded. Try again.";
+}
+
 function duration(seconds: number): string {
   if (seconds < 60) return seconds === 1 ? "1 second" : `${seconds} seconds`;
   const minutes = Math.ceil(seconds / 60);

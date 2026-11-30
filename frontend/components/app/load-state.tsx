@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { describe } from "@/lib/form-error";
+import { describeLoadError } from "@/lib/form-error";
 
 /** What to show while a query has no data yet. */
 export function LoadState({ error, retry }: { error: unknown; retry: () => void }) {
@@ -12,7 +12,7 @@ export function LoadState({ error, retry }: { error: unknown; retry: () => void 
   }
   return (
     <div role="alert" className="panel flex flex-col items-start gap-4 p-6">
-      <p>{describe(error)}</p>
+      <p>{describeLoadError(error)}</p>
       <Button onClick={retry}>Try again</Button>
     </div>
   );

@@ -110,7 +110,7 @@ class ApiBasicsTests extends IntegrationTest {
 
 	@Test
 	void unknownPathsAndVersionsAreNotFound() {
-		problem(get("/api/v1/nothing"), HttpStatus.NOT_FOUND, "NOT_FOUND");
+		problem(get("/api/v1/nothing"), HttpStatus.NOT_FOUND, "NOT_FOUND").jsonPath("$.detail").isEqualTo("Not found.");
 		problem(get("/api/v2/probe/values"), HttpStatus.NOT_FOUND, "NOT_FOUND");
 		problem(get("/api/abc/probe/values"), HttpStatus.NOT_FOUND, "NOT_FOUND");
 		problem(get("/api/1/probe/values"), HttpStatus.NOT_FOUND, "NOT_FOUND");
