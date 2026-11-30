@@ -45,7 +45,7 @@ lib/                    api.ts, auth, price socket, formatting
 - Refresh token: random value in an HttpOnly, SameSite=Strict cookie (Secure in production), path `/api/v1/auth`. Only its hash is stored. Rotated on use; reuse of a revoked token revokes the whole family.
 - Passwords: BCrypt through Spring's `DelegatingPasswordEncoder`. Maximum 72 bytes.
 - Rate limits on login, register and refresh.
-- STOMP `CONNECT` must carry a valid access token; clients cannot send to `/topic/**`.
+- STOMP `CONNECT` must carry a valid access token; clients cannot send anything, and a connection ends with its token. Slow clients are disconnected instead of buffering without limit.
 
 ## Real-time price
 - `PriceProvider` interface with a `fake` implementation (random walk) for development and tests.

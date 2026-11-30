@@ -25,6 +25,7 @@ server:
     max-swallow-size: 20MB
 
 app:
+  origin: ${APP_ORIGIN:http://localhost:3000}
   uploads:
     dir: ${UPLOAD_DIR:./uploads}
   auth:
@@ -44,6 +45,9 @@ app:
       replace-after: 30s
       reconnect-min: 1s
       reconnect-max: 60s
+    socket:
+      connections-per-user: 5
+      authenticate-within: 10s
     fake:
       interval: 250ms
       # To try out the stale price warning, e.g. pause-every 1m and pause-for 30s. 0 never pauses.

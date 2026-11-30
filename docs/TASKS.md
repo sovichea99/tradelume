@@ -25,7 +25,7 @@ One item per session. Tick it when tests pass.
 - [x] 3.1 Choose the price provider (PRD open decisions)
 - [x] 3.2 `PriceProvider` interface + fake provider
 - [x] 3.3 Feed service: reconnect, throttle, stale detection
-- [ ] 3.4 STOMP broadcast with JWT on CONNECT
+- [x] 3.4 STOMP broadcast with JWT on CONNECT
 - [ ] 3.5 Candle history endpoint + live candle builder
 - [ ] 3.6 Chart UI with timeframes, bid/ask and stale state
 - [ ] 3.7 Real provider client

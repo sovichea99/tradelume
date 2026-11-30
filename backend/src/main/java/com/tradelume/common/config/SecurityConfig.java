@@ -36,6 +36,9 @@ class SecurityConfig {
 			.sessionManagement((session) -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests((requests) -> requests.dispatcherTypeMatchers(DispatcherType.ERROR)
 				.permitAll()
+				// The STOMP CONNECT frame carries the token
+				.requestMatchers(HttpMethod.GET, "/ws")
+				.permitAll()
 				.requestMatchers("/actuator/health/**")
 				.permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",

@@ -149,7 +149,12 @@ List: newest `openedAt` first; `size` 1-100 (default 20). Without `accountId`, a
 | GET | /price/latest | latest price and its status |
 | GET | /price/candles?tf=5m&limit=500 | tf: 1m, 5m, 15m, 1h, 4h, 1d; limit up to 1000 |
 
-WebSocket (STOMP) endpoint `/ws`, token in the `Authorization` header of `CONNECT`. Subscribe to `/topic/xauusd`:
+WebSocket (STOMP) endpoint `/ws`, only from the site's own origin. `CONNECT` needs the access token in its `Authorization: Bearer` header. Clients only receive: `SUBSCRIBE` to `/topic/xauusd` is allowed, `SEND` and everything else is not. Read `GET /price/latest` first, because a message only comes when something changes.
+- Refused frames get an `ERROR` frame whose `message` is `UNAUTHORIZED`, `FORBIDDEN` or `TOO_MANY_CONNECTIONS`, and the connection is closed
+- When the access token expires the connection is closed with code 4401: refresh the token and connect again
+- 5 connections per user. A connection must authenticate within 10 s. Heartbeats every 10 s both ways
+
+Message:
 ```json
 { "symbol": "XAUUSD", "bid": "2650.10", "ask": "2650.40", "time": "2026-11-30T08:00:00.250Z", "status": "LIVE" }
 ```
