@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 type Props = React.ComponentProps<typeof Input> & { id: string; label: string; hint?: string; error?: string };
 
-export function AuthField({ id, label, hint, error, type, className, ...props }: Props) {
+export function TextField({ id, label, hint, error, type, className, ...props }: Props) {
   const [revealed, setRevealed] = useState(false);
   const isPassword = type === "password";
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");

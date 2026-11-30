@@ -76,7 +76,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t py-8 text-sm text-muted-foreground">
-        A journal and calculator. It does not place orders or give trading advice.
+        A trading journal with virtual demo accounts. It never places real orders, connects to a broker or gives trading advice.
       </footer>
     </div>
   );

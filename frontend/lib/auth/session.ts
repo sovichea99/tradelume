@@ -29,6 +29,11 @@ export function setSession(next: Session, token: string | null = null) {
   listeners.forEach((listener) => listener());
 }
 
+/** Updates what is shown for the logged-in user. The access token stays the same. */
+export function updateSessionUser(user: User) {
+  if (session.status === "authenticated") setSession({ status: "authenticated", user }, accessToken);
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {

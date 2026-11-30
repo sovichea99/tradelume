@@ -65,6 +65,10 @@ net pnl = gross - fees
 ```
 `fees` is positive for a cost and negative for a credit (e.g. positive swap). Example: buy 0.10 at 2650.00, exit 2655.50, fees 0.70 → 55.00 - 0.70 = **54.30**.
 
+**Cent accounts (USC):** 1 cent lot is 1/100 of a normal lot, and amounts are in cents. The two factors of 100 cancel out, so every formula here is used unchanged and gives cents: the example above is 54.30 cents. Divide by 100 only to show dollars. Never add amounts of different currencies.
+
+**Demo margin** (from task 3.8): `margin = price × lot × 100 / leverage`, in the account's currency.
+
 **Trading date** (from `closed_at`)
 ```
 local = closed_at in the user's timezone

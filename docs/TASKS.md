@@ -13,7 +13,7 @@ One item per session. Tick it when tests pass.
 - [x] 1.8 GitHub Actions: backend tests, frontend lint + typecheck + build
 
 ## Week 2: Trades
-- [ ] 2.1 User settings and accounts (API + UI)
+- [x] 2.1 User settings and accounts (API + UI): personal/demo, dollar/cent, account switcher
 - [ ] 2.2 P/L calculator + unit tests (buy, sell, fees, credits, rounding)
 - [ ] 2.3 Trading-date calculator + unit tests (cutoff, DST, timezones)
 - [ ] 2.4 Trade CRUD API + user isolation tests
@@ -29,6 +29,12 @@ One item per session. Tick it when tests pass.
 - [ ] 3.5 Candle history endpoint + live candle builder
 - [ ] 3.6 Chart UI with timeframes, bid/ask and stale state
 - [ ] 3.7 Real provider client
+
+## Demo trading (after Week 3)
+- [ ] 3.8 Open and close demo trades at the live bid/ask (server-side fill, stale and closed-market checks, idempotent requests) + tests
+- [ ] 3.9 Stop loss and take profit triggered by ticks, safe across restarts + concurrency tests
+- [ ] 3.10 Buy/sell panel on the chart, open positions with live floating P/L
+- [ ] 3.11 Balance checks and demo reset
 
 ## Week 4: Daily P/L and dashboard
 - [ ] 4.1 Daily summary recompute in the trade transaction + concurrency test
@@ -51,7 +57,6 @@ One item per session. Tick it when tests pass.
 
 ## Later
 - [ ] Goals, alerts, CSV import, report export, chart markers
-- [ ] Multiple accounts UI
 - [ ] Email verification, password reset, Google login
 - [ ] Redis, multiple backend instances
 - [ ] Stripe plans, admin panel, public profile (check the price data license first)

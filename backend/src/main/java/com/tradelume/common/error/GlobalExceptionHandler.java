@@ -34,6 +34,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler
 	@Nullable ResponseEntity<Object> handleApi(ApiException ex, WebRequest request) {
+		if (ex.getCode() == ErrorCode.VALIDATION_ERROR) {
+			return respondInvalid(ex, ex.getErrors(), new HttpHeaders(), ex.getStatus(), request);
+		}
 		return respond(ex, ex.getStatus(), ex.getCode(), ex.getMessage(), new HttpHeaders(), request);
 	}
 

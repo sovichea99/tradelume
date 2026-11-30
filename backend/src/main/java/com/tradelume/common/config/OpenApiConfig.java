@@ -2,6 +2,7 @@ package com.tradelume.common.config;
 
 import java.math.BigDecimal;
 
+import com.tradelume.common.security.CurrentUserId;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -22,6 +23,8 @@ class OpenApiConfig {
 	static {
 		// Matches JsonConfig: decimals are strings in JSON.
 		SpringDocUtils.getConfig().replaceWithSchema(BigDecimal.class, new StringSchema().format("decimal"));
+		// Comes from the access token, not from the request.
+		SpringDocUtils.getConfig().addAnnotationsToIgnore(CurrentUserId.class);
 	}
 
 	@Bean

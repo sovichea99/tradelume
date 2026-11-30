@@ -5,15 +5,19 @@ import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { AccountSwitcher } from "@/components/accounts/account-switcher";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { describe } from "@/lib/auth/form-error";
+import { describe } from "@/lib/form-error";
 import { announceLogout } from "@/lib/auth/logout-channel";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
-const LINKS = [{ href: "/dashboard", label: "Dashboard" }] as const;
+const LINKS = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/settings", label: "Settings" },
+] as const;
 
 export function AppHeader() {
   const session = useSession();
@@ -45,6 +49,7 @@ export function AppHeader() {
             </Link>
           ))}
         </nav>
+        <AccountSwitcher />
         <div className="ml-auto flex min-w-0 items-center gap-3">
           {session.status === "authenticated" && (
             <span className="max-w-40 truncate text-sm text-muted-foreground max-sm:hidden">{session.user.displayName}</span>

@@ -1,4 +1,4 @@
-import { getAccessToken, getSession, setSession, type User } from "@/lib/auth/session";
+import { getAccessToken, getSession, setSession, updateSessionUser, type User } from "@/lib/auth/session";
 
 const BASE = "/api/v1";
 const LOCK = "tradelume-auth";
@@ -37,6 +37,32 @@ type Method = "GET" | "POST" | "PUT" | "DELETE";
 export type RegisterInput = { email: string; password: string; displayName: string };
 export type LoginInput = { email: string; password: string };
 
+/** Every decimal is a string. Do not do accounting with it in the browser. */
+export type Settings = {
+  displayName: string;
+  timezone: string;
+  /** HH:mm */
+  dayCutoff: string;
+  dailyLossLimit: string | null;
+  maxTradesPerDay: number | null;
+};
+export type Me = Settings & { id: string; email: string; plan: "FREE" | "PRO" };
+
+export type AccountType = "PERSONAL" | "DEMO";
+/** USC is US cents. Amounts of an account are in its own currency. */
+export type Currency = "USD" | "USC";
+export type CreateAccountInput = {
+  type: AccountType;
+  currency: Currency;
+  name: string;
+  broker: string | null;
+  startBalance: string;
+  leverage: number | null;
+};
+/** For a demo account, broker and startBalance must be null. */
+export type UpdateAccountInput = { name: string; broker: string | null; startBalance: string | null };
+export type Account = CreateAccountInput & { id: string; createdAt: string };
+
 /** The only place that calls the backend. Add a typed function here for every endpoint. */
 export const api = {
   register: (input: RegisterInput) => authenticate("/auth/register", input),
@@ -47,10 +73,22 @@ export const api = {
       setSession({ status: "anonymous" });
     }),
   restoreSession,
+
+  me: () => request<Me>("GET", "/me"),
+  updateMe: async (input: Settings) => {
+    const me = await request<Me>("PUT", "/me", input);
+    updateSessionUser({ id: me.id, email: me.email, displayName: me.displayName });
+    return me;
+  },
+
+  accounts: () => request<Account[]>("GET", "/accounts"),
+  createAccount: (input: CreateAccountInput) => request<Account>("POST", "/accounts", input),
+  updateAccount: (id: string, input: UpdateAccountInput) => request<Account>("PUT", `/accounts/${encodeURIComponent(id)}`, input),
+  archiveAccount: (id: string) => request<void>("DELETE", `/accounts/${encodeURIComponent(id)}`),
 };
 
 /** Sends an authenticated request. An expired access token is replaced once. */
-export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const token = getAccessToken();
   try {
     return await send<T>(method, path, body, token);

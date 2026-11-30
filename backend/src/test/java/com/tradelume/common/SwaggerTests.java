@@ -29,6 +29,7 @@ class SwaggerTests extends IntegrationTest {
 		body.jsonPath("$.paths['/api/v1/documented']").exists();
 		body.jsonPath("$.paths['/api/{version}/documented']").doesNotExist();
 		body.jsonPath("$.paths['/api/v1/documented'].get.parameters").doesNotExist();
+		body.jsonPath("$.paths['/api/v1/accounts'].get.parameters").doesNotExist();
 		body.jsonPath("$.components.schemas.Documented.properties.price.type").isEqualTo("string");
 	}
 

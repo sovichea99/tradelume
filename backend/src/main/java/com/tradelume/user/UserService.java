@@ -1,11 +1,14 @@
 package com.tradelume.user;
 
 import java.time.Clock;
+import java.time.LocalTime;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.tradelume.common.error.ApiException;
+import com.tradelume.common.error.ErrorCode;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +42,22 @@ public class UserService {
 	@Transactional(readOnly = true)
 	public Optional<User> findByEmail(String email) {
 		return this.users.findByEmail(email);
+	}
+
+	/** An access token can outlive its user for a few minutes, so a missing user is not authenticated. */
+	@Transactional(readOnly = true)
+	public User get(UUID id) {
+		return this.users.findById(id)
+			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHORIZED,
+					"Authentication is required."));
+	}
+
+	@Transactional
+	User updateSettings(UUID id, UpdateSettingsRequest request) {
+		User user = get(id);
+		user.updateSettings(request.displayName(), request.timezone(), LocalTime.parse(request.dayCutoff()),
+				request.dailyLossLimit(), request.maxTradesPerDay(), this.clock.instant());
+		return user;
 	}
 
 	@Transactional(readOnly = true)

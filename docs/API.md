@@ -48,11 +48,32 @@ In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in
 ## User, accounts, tags
 | Method | Path | Notes |
 |---|---|---|
-| GET / PUT | /me | displayName, timezone, dayCutoff, dailyLossLimit, maxTradesPerDay |
-| GET / POST | /accounts | |
-| PUT / DELETE | /accounts/{id} | DELETE archives |
+| GET / PUT | /me | profile and settings; PUT replaces all of them |
+| GET / POST | /accounts | GET lists active accounts, oldest first, as a plain array; POST 201 |
+| PUT / DELETE | /accounts/{id} | PUT replaces all fields; DELETE archives (204). An archived account is 404 |
 | GET / POST | /tags | type SETUP or MISTAKE |
 | PUT / DELETE | /tags/{id} | |
+
+`/me` (PUT takes the same fields without `id`, `email` and `plan`):
+```json
+{ "id": "...", "email": "a@example.com", "displayName": "A", "plan": "FREE", "timezone": "Asia/Phnom_Penh",
+  "dayCutoff": "17:00", "dailyLossLimit": "250.00", "maxTradesPerDay": 5 }
+```
+- `displayName` 1-100 characters; `timezone` is an IANA region such as `Asia/Phnom_Penh`, not an offset; `dayCutoff` is `HH:mm`
+- `dailyLossLimit` is null for no limit, otherwise greater than 0; `maxTradesPerDay` is null or 1-1000
+
+Account:
+```json
+{ "id": "...", "type": "DEMO", "currency": "USC", "name": "Practice", "broker": null,
+  "startBalance": "5000.00", "leverage": 500, "createdAt": "2026-11-30T08:00:00Z" }
+```
+- POST takes `type`, `currency`, `name`, `broker`, `startBalance`, `leverage`. PUT takes `name`, `broker`, `startBalance`
+- `type` (PERSONAL or DEMO), `currency` (USD, or USC for US cents) and `leverage` cannot be changed later
+- `name` is 1-100 characters; `broker` is optional, up to 100 characters
+- PERSONAL: `startBalance` is 0 or more, and can be changed later, which moves the equity curve. No `leverage`
+- DEMO: `startBalance` is 10-1000 in USD or 1000-10000 in USC; `leverage` is a whole number from 100 to 2000. No `broker`. PUT changes only `name` (send `startBalance` as null)
+- One active DEMO account per currency; a second one is 409. Archive it to start again
+- Money that users enter here has at most 13 digits before the point and 2 after
 
 ## Trades
 | Method | Path | Notes |

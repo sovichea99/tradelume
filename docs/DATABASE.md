@@ -128,6 +128,13 @@ CREATE TABLE daily_summaries (
 );
 ```
 
+## V2__account_kinds.sql
+- `accounts.type`: LIVE and DEMO (both typed by hand in V1) become PERSONAL; the types are now PERSONAL and DEMO
+- `accounts.currency`: USD, or USC for US cents. Amounts of an account are always in its own currency
+- `accounts.leverage`: 100-2000 for DEMO, null for PERSONAL
+- `ux_accounts_active_demo`: one active DEMO account per user and currency
+- Demo balance limits are rules of the application, not of the database
+
 ## Later migrations
 - `alerts` (user_id, type, threshold, triggered_at, active)
 - `subscriptions` (user_id, Stripe ids, status, period end)

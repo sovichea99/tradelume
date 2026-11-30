@@ -7,12 +7,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import { AuthField } from "@/components/auth/auth-field";
+import { TextField } from "@/components/form/text-field";
 import { LumeMark } from "@/components/auth/lume-mark";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { api, type LoginInput, type RegisterInput } from "@/lib/api";
-import { showFormError } from "@/lib/auth/form-error";
+import { showFormError } from "@/lib/form-error";
 import { safeNext } from "@/lib/auth/redirect";
 import { loginSchema, registerSchema } from "@/lib/auth/schemas";
 import { useSession } from "@/lib/auth/session";
@@ -42,8 +42,8 @@ export function LoginForm() {
       {/* POST keeps the password out of the URL if the form is sent before the page is ready. */}
       <form method="post" noValidate onSubmit={form.handleSubmit((input) => login.mutate(input))}>
         <FieldGroup>
-          <AuthField id="login-email" label="Email" type="email" autoComplete="username" error={errors.email?.message} {...form.register("email")} />
-          <AuthField
+          <TextField id="login-email" label="Email" type="email" autoComplete="username" error={errors.email?.message} {...form.register("email")} />
+          <TextField
             id="login-password"
             label="Password"
             type="password"
@@ -92,9 +92,9 @@ export function RegisterForm() {
     >
       <form method="post" noValidate onSubmit={form.handleSubmit((input) => register.mutate(input))}>
         <FieldGroup>
-          <AuthField id="register-name" label="Name" autoComplete="name" error={errors.displayName?.message} {...form.register("displayName")} />
-          <AuthField id="register-email" label="Email" type="email" autoComplete="username" error={errors.email?.message} {...form.register("email")} />
-          <AuthField
+          <TextField id="register-name" label="Name" autoComplete="name" error={errors.displayName?.message} {...form.register("displayName")} />
+          <TextField id="register-email" label="Email" type="email" autoComplete="username" error={errors.email?.message} {...form.register("email")} />
+          <TextField
             id="register-password"
             label="Password"
             type="password"
