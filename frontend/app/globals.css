@@ -131,6 +131,29 @@
   --animate-cast: cast 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-stamp: stamp 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 
+  --animate-heat: heat 1.1s ease-in-out infinite alternate;
+  --animate-knock: knock 0.4s ease-in-out;
+
+  --animate-draw: draw 1.6s ease-in-out both;
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+  @keyframes heat {
+    to {
+      filter: brightness(1.18) drop-shadow(0 0 14px var(--molten));
+    }
+  }
+  @keyframes knock {
+    25% {
+      transform: rotate(-2deg);
+    }
+    60% {
+      transform: rotate(1.5deg);
+    }
+  }
   @keyframes rise {
     from {
       opacity: 0;

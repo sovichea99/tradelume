@@ -1,0 +1,65 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { Brand } from "@/components/brand";
+import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { describe } from "@/lib/auth/form-error";
+import { announceLogout } from "@/lib/auth/logout-channel";
+import { useSession } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
+
+const LINKS = [{ href: "/dashboard", label: "Dashboard" }] as const;
+
+export function AppHeader() {
+  const session = useSession();
+  const pathname = usePathname();
+  const logout = useMutation({
+    mutationFn: api.logout,
+    onSuccess: () => {
+      announceLogout();
+      window.location.replace("/login");
+    },
+  });
+
+  return (
+    <header className="border-b">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 sm:px-8">
+        <Brand />
+        <nav aria-label="Main" className="flex gap-1 max-sm:order-last max-sm:w-full">
+          {LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+              className={cn(
+                "border-b-2 px-2 py-1 text-sm font-medium transition-colors",
+                pathname === href ? "border-gold" : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto flex min-w-0 items-center gap-3">
+          {session.status === "authenticated" && (
+            <span className="max-w-40 truncate text-sm text-muted-foreground max-sm:hidden">{session.user.displayName}</span>
+          )}
+          <Button variant="outline" size="lg" disabled={logout.isPending || logout.isSuccess} onClick={() => logout.mutate()}>
+            <LogOut />
+            Log out
+          </Button>
+        </div>
+      </div>
+      {logout.isError && (
+        <p role="alert" className="mx-auto max-w-6xl px-5 pb-3 text-sm text-destructive sm:px-8">
+          You are still logged in. {describe(logout.error)}
+        </p>
+      )}
+    </header>
+  );
+}

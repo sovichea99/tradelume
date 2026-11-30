@@ -1,5 +1,7 @@
 import { ArrowDown } from "lucide-react";
+import Link from "next/link";
 
+import { Brand } from "@/components/brand";
 import { CastingChart } from "@/components/landing/casting-chart";
 import { LotScale } from "@/components/landing/lot-scale";
 import { MonthTray } from "@/components/landing/month-tray";
@@ -10,11 +12,16 @@ import { cn } from "@/lib/utils";
 export default function Home() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col px-5 sm:px-8">
-      <header className="flex items-center gap-3 py-6">
-        <svg viewBox="0 0 20 14" aria-hidden className="h-4 w-6">
-          <path d="M5 0h10l5 14H0z" className="fill-gold" />
-        </svg>
-        <span className="font-heading text-base font-semibold">Gold Trading Manager</span>
+      <header className="flex items-center justify-between gap-4 py-6">
+        <Brand />
+        <nav className="flex items-center gap-1 sm:gap-2">
+          <Link href="/login" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "px-3")}>
+            Log in
+          </Link>
+          <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "px-4 max-sm:hidden")}>
+            Create account
+          </Link>
+        </nav>
       </header>
 
       <main className="flex flex-col gap-28 pb-28 sm:gap-40 sm:pb-40">
@@ -27,10 +34,15 @@ export default function Home() {
               <p className="text-lg text-pretty text-muted-foreground">
                 Record your gold trades, see what each day made or lost, and size the next one before you take it.
               </p>
-              <a href="#pnl" className={cn(buttonVariants({ size: "lg" }), "group h-11 px-5 text-base")}>
-                See how it works
-                <ArrowDown className="transition-transform group-hover:translate-y-0.5" />
-              </a>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base")}>
+                  Create account
+                </Link>
+                <a href="#pnl" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "group h-11 px-4 text-base")}>
+                  See how it works
+                  <ArrowDown className="transition-transform group-hover:translate-y-0.5" />
+                </a>
+              </div>
             </div>
           </div>
           <div className="motion-safe:animate-rise motion-safe:[animation-delay:240ms]">
