@@ -53,7 +53,7 @@ lib/                    api.ts, auth, price socket, formatting
 - Stale: no tick for 15 s while the market is open. Gold closes on weekends and has a daily break, so silence is not always a fault. Hours: Sunday 18:00 to Friday 17:00 New York time, with a break from 17:00 to 18:00. Holidays are not known, so a holiday shows as stale. A fresh price always counts as live, also outside these hours.
 - The age of a price is taken from its own time, so an old quote sent on connecting is not live.
 - A connection that is open but silent for 30 s during market hours is replaced. The wait before reconnecting only starts again at 1 s after a price has arrived.
-- Candles use bid price, bucket start in UTC. History comes from the provider and is cached; the live candle is built from ticks.
+- Candles use bid price, bucket start in UTC (a day starts at 00:00 UTC). History comes from the provider and is cached in memory; the live candle is built from every tick. After a reconnect the history is loaded again on the next request, so missed minutes are filled in. A failed load is not tried again for 10 s, and the cached candles are served meanwhile.
 - Multiple backend instances: only one may hold the feed (a separate worker or leader lock), sharing ticks by Redis pub/sub.
 
 ## Calculation rules

@@ -15,7 +15,7 @@ class FakeMarketTests {
 	@Test
 	void pricesLookLikeGold() {
 		for (int seed = 0; seed < 5; seed++) {
-			FakeMarket market = new FakeMarket(new Random(seed));
+			FakeMarket market = new FakeMarket(new Random(seed), Instant.EPOCH);
 			BigDecimal previous = new BigDecimal("3630.00");
 			for (int i = 0; i < 100_000; i++) {
 				Tick tick = market.next(Instant.EPOCH);
@@ -32,7 +32,7 @@ class FakeMarketTests {
 
 	@Test
 	void pricesMove() {
-		FakeMarket market = new FakeMarket(new Random(1));
+		FakeMarket market = new FakeMarket(new Random(1), Instant.EPOCH);
 		assertThat(IntStream.range(0, 100).mapToObj((i) -> market.next(Instant.EPOCH).bid()).distinct().count())
 			.isGreaterThan(50);
 	}
@@ -43,7 +43,7 @@ class FakeMarketTests {
 	}
 
 	private static List<Tick> ticks(int seed) {
-		FakeMarket market = new FakeMarket(new Random(seed));
+		FakeMarket market = new FakeMarket(new Random(seed), Instant.EPOCH);
 		return IntStream.range(0, 20).mapToObj((i) -> market.next(Instant.ofEpochSecond(i))).toList();
 	}
 

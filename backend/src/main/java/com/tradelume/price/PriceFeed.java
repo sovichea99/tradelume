@@ -32,6 +32,8 @@ class PriceFeed {
 
 	private final RandomGenerator random;
 
+	private final CandleService candles;
+
 	private final Consumer<PriceUpdate> publisher;
 
 	private final AtomicReference<@Nullable Tick> latest = new AtomicReference<>();
@@ -45,12 +47,13 @@ class PriceFeed {
 	private boolean stopped;
 
 	PriceFeed(PriceProvider provider, PriceProperties.Feed properties, FeedScheduler scheduler, Clock clock,
-			RandomGenerator random, Consumer<PriceUpdate> publisher) {
+			RandomGenerator random, CandleService candles, Consumer<PriceUpdate> publisher) {
 		this.provider = provider;
 		this.properties = properties;
 		this.scheduler = scheduler;
 		this.clock = clock;
 		this.random = random;
+		this.candles = candles;
 		this.publisher = publisher;
 	}
 
@@ -71,7 +74,7 @@ class PriceFeed {
 	/** Can be called by any thread. */
 	PriceUpdate latest() {
 		Tick tick = this.latest.get();
-		return PriceUpdate.of(tick, status(tick, this.clock.instant()));
+		return PriceUpdate.of(tick, status(tick, this.clock.instant()), this.candles.currentMinute());
 	}
 
 	private PriceStatus status(@Nullable Tick tick, Instant now) {
@@ -163,15 +166,20 @@ class PriceFeed {
 		from.lastTick = now;
 		// A provider whose clock is ahead must not keep a price live for longer.
 		Tick bounded = tick.time().isAfter(now) ? new Tick(tick.symbol(), tick.bid(), tick.ask(), now) : tick;
-		this.latest.accumulateAndGet(bounded,
-				(current, next) -> (current != null && next.time().isBefore(current.time())) ? current : next);
+		Tick current = this.latest.accumulateAndGet(bounded,
+				(before, next) -> (before != null && next.time().isBefore(before.time())) ? before : next);
 		if (!from.delivered) {
 			from.delivered = true;
+			this.candles.connected();
 			this.scheduler.execute(() -> {
 				if (this.session == from) {
 					this.failures = 0;
 				}
 			});
+		}
+		// An old quote sent on connecting says nothing about the candles since then.
+		if (current == bounded && !isOld(bounded.time(), now)) {
+			this.candles.add(bounded);
 		}
 	}
 

@@ -25,6 +25,8 @@ class PriceFeedTests {
 
 	private final TestProvider provider = new TestProvider();
 
+	private final CandleService candles = new CandleService(this.provider, this.time.clock());
+
 	private final List<PriceUpdate> published = new ArrayList<>();
 
 	private double random;
@@ -42,7 +44,7 @@ class PriceFeedTests {
 				public double nextDouble() {
 					return PriceFeedTests.this.random;
 				}
-			}, this.published::add);
+			}, this.candles, this.published::add);
 
 	@Test
 	void opensOneConnection() {
@@ -269,6 +271,58 @@ class PriceFeedTests {
 		assertThat(this.provider.connects).hasSize(1);
 	}
 
+	@Test
+	void updatesCarryTheMinuteBuiltFromEveryTick() {
+		start();
+		tick("3630.00");
+		// All within one quarter of a second, so only the last one is sent
+		for (String bid : List.of("3631.00", "3628.00", "3629.50")) {
+			advance(Duration.ofMillis(10));
+			tick(bid);
+		}
+		advance(Duration.ofMillis(250));
+		assertThat(this.published.getLast().candle()).isEqualTo(candle("2026-11-30T18:00:00Z", "3630.00", "3631.00",
+				"3628.00", "3629.50"));
+
+		advance(Duration.ofMinutes(1));
+		tick("3632.00");
+		assertThat(this.feed.latest().candle())
+			.isEqualTo(candle("2026-11-30T18:01:00Z", "3632.00", "3632.00", "3632.00", "3632.00"));
+	}
+
+	@Test
+	void oldAndOutdatedTicksDoNotChangeCandles() {
+		start();
+		this.provider.send("3000.00", this.time.now.minusSeconds(20));
+		assertThat(this.feed.latest().candle()).isNull();
+		advance(Duration.ofSeconds(5));
+		tick("3630.00");
+		this.provider.send("3000.00", this.time.now.minusSeconds(1));
+		assertThat(this.feed.latest().candle().low()).isEqualByComparingTo("3630.00");
+	}
+
+	@Test
+	void historyIsLoadedAgainAfterAReconnect() {
+		start();
+		tick("3630.00");
+		this.candles.latest(Timeframe.M1, 10);
+		this.candles.latest(Timeframe.M1, 10);
+		assertThat(this.provider.loads).isOne();
+		this.provider.lose();
+		advance(Duration.ofSeconds(1));
+		this.candles.latest(Timeframe.M1, 10);
+		assertThat(this.provider.loads).isOne();
+		tick("3631.00");
+		this.candles.latest(Timeframe.M1, 10);
+		this.candles.latest(Timeframe.M1, 10);
+		assertThat(this.provider.loads).isEqualTo(2);
+	}
+
+	private static Candle candle(String time, String open, String high, String low, String close) {
+		return new Candle(Instant.parse(time), new BigDecimal(open), new BigDecimal(high), new BigDecimal(low),
+				new BigDecimal(close));
+	}
+
 	private void start() {
 		this.feed.start();
 		advance(Duration.ZERO);
@@ -299,6 +353,10 @@ class PriceFeedTests {
 
 		private int open;
 
+		private int loads;
+
+		private List<Candle> history = List.of();
+
 		@Override
 		public PriceConnection connect(PriceListener listener) {
 			this.connects.add(PriceFeedTests.this.time.now);
@@ -319,6 +377,12 @@ class PriceFeedTests {
 					}
 				}
 			};
+		}
+
+		@Override
+		public List<Candle> candles(Timeframe timeframe, int count) {
+			this.loads++;
+			return this.history;
 		}
 
 		void send(String bid, Instant time) {

@@ -19,9 +19,9 @@ public class PriceFeedService implements SmartLifecycle {
 	private volatile boolean running;
 
 	PriceFeedService(PriceProvider provider, PriceProperties properties, Clock clock,
-			ApplicationEventPublisher publisher) {
+			CandleService candles, ApplicationEventPublisher publisher) {
 		this.feeds = () -> new PriceFeed(provider, properties.feed(), new ThreadFeedScheduler(), clock,
-				RandomGenerator.getDefault(), publisher::publishEvent);
+				RandomGenerator.getDefault(), candles, publisher::publishEvent);
 		this.feed = this.feeds.get();
 	}
 

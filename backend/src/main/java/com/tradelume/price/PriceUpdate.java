@@ -8,14 +8,14 @@ import org.jspecify.annotations.Nullable;
 
 /** What clients see, also published as an application event. Price and time are null until the first tick. */
 public record PriceUpdate(String symbol, @Nullable BigDecimal bid, @Nullable BigDecimal ask, @Nullable Instant time,
-		PriceStatus status) {
+		PriceStatus status, @Nullable Candle candle) {
 
 	static final String SYMBOL = "XAUUSD";
 
-	static PriceUpdate of(@Nullable Tick tick, PriceStatus status) {
-		return (tick == null) ? new PriceUpdate(SYMBOL, null, null, null, status)
+	static PriceUpdate of(@Nullable Tick tick, PriceStatus status, @Nullable Candle candle) {
+		return (tick == null) ? new PriceUpdate(SYMBOL, null, null, null, status, candle)
 				: new PriceUpdate(tick.symbol(), Decimals.trim(tick.bid()), Decimals.trim(tick.ask()), tick.time(),
-						status);
+						status, candle);
 	}
 
 }

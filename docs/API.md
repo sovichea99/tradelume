@@ -147,7 +147,7 @@ List: newest `openedAt` first; `size` 1-100 (default 20). Without `accountId`, a
 | Method | Path | Notes |
 |---|---|---|
 | GET | /price/latest | latest price and its status |
-| GET | /price/candles?tf=5m&limit=500 | tf: 1m, 5m, 15m, 1h, 4h, 1d; limit up to 1000 |
+| GET | /price/candles?tf=5m&limit=500 | tf: 1m, 5m, 15m, 1h, 4h, 1d (required); limit 1-1000, default 500 |
 
 WebSocket (STOMP) endpoint `/ws`, only from the site's own origin. `CONNECT` needs the access token in its `Authorization: Bearer` header. Clients only receive: `SUBSCRIBE` to `/topic/xauusd` is allowed, `SEND` and everything else is not. Read `GET /price/latest` first, because a message only comes when something changes.
 - Refused frames get an `ERROR` frame whose `message` is `UNAUTHORIZED`, `FORBIDDEN` or `TOO_MANY_CONNECTIONS`, and the connection is closed
@@ -156,8 +156,12 @@ WebSocket (STOMP) endpoint `/ws`, only from the site's own origin. `CONNECT` nee
 
 Message:
 ```json
-{ "symbol": "XAUUSD", "bid": "2650.10", "ask": "2650.40", "time": "2026-11-30T08:00:00.250Z", "status": "LIVE" }
+{ "symbol": "XAUUSD", "bid": "2650.10", "ask": "2650.40", "time": "2026-11-30T08:00:00.250Z", "status": "LIVE",
+  "candle": { "time": "2026-11-30T08:00:00Z", "open": "2649.80", "high": "2650.60", "low": "2649.70", "close": "2650.10" } }
 ```
+`candle` is the current 1 minute candle, built from every price and not only the sent ones. Merge it into the last candle of any timeframe: raise `high`, lower `low`, take `close`, or start a new candle. It is null until the first price.
+
+`GET /price/candles` is an array of such candles, oldest first; the last one may still be open. `time` is the start of the candle in UTC, prices are bids. Times without prices (weekend, daily break) have no candle. After the status was STALE, load the candles again: missed ones are filled in. 503 `INTERNAL_ERROR` if the history cannot be loaded.
 `GET /price/latest` returns the same. `status` is LIVE, STALE (no price for 15 s while the market is open) or CLOSED (no price, and the market is closed). `bid`, `ask` and `time` are null until the first price arrives. A message is sent when the price or the status changes, at most 4 a second.
 
 ## Later

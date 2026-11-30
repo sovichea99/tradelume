@@ -3,6 +3,7 @@ package com.tradelume.price;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -33,7 +34,7 @@ class FakePriceProvider implements PriceProvider {
 	FakePriceProvider(PriceProperties.Fake properties, Clock clock, RandomGenerator random) {
 		this.properties = properties;
 		this.clock = clock;
-		this.market = new FakeMarket(random);
+		this.market = new FakeMarket(random, clock.instant());
 	}
 
 	@Override
@@ -45,6 +46,14 @@ class FakePriceProvider implements PriceProvider {
 		this.connections.add(connection);
 		connection.start();
 		return connection;
+	}
+
+	@Override
+	public synchronized List<Candle> candles(Timeframe timeframe, int count) {
+		if (this.refusing) {
+			throw new PriceProviderException("The fake provider refuses to load candles");
+		}
+		return this.market.candles(timeframe, count, this.clock.instant());
 	}
 
 	/** Keeps connections open, but sends nothing, like a provider that hangs. */

@@ -88,6 +88,8 @@ class PriceSocketTests extends IntegrationTest {
 		assertThat(first.header("destination")).isEqualTo("/topic/xauusd");
 		assertThat(JsonPath.<String>read(first.body, "$.symbol")).isEqualTo("XAUUSD");
 		assertThat(JsonPath.<String>read(first.body, "$.status")).isEqualTo("LIVE");
+		assertThat(JsonPath.<String>read(first.body, "$.candle.time")).endsWith(":00Z");
+		assertThat(JsonPath.<Object>read(first.body, "$.candle.high")).isInstanceOf(String.class);
 		String bid = JsonPath.read(first.body, "$.bid");
 		String ask = JsonPath.read(first.body, "$.ask");
 		assertThat(new BigDecimal(ask)).isGreaterThan(new BigDecimal(bid));
