@@ -121,9 +121,9 @@ type LayoutProps = {
 
 function Layout({ title, level, state, other, children }: LayoutProps) {
   return (
-    <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-2 lg:gap-20">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-8 motion-safe:animate-rise">
-        <h1 className="font-heading text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
+    <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-2 lg:gap-16">
+      <div className="mx-auto flex w-full max-w-md flex-col gap-8 panel p-6 motion-safe:animate-rise sm:p-10">
+        <h1 className="font-heading text-4xl font-semibold tracking-tight">{title}</h1>
         {children}
         <p className="text-sm text-muted-foreground">{other}</p>
       </div>

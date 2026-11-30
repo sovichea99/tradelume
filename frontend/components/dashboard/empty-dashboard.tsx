@@ -8,7 +8,7 @@ export function EmptyDashboard() {
   return (
     <div className="flex flex-col gap-10">
       <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance break-words motion-safe:animate-rise">Welcome, {name}</h1>
-      <section className="flex flex-col items-center gap-6 border border-dashed px-6 py-16 text-center motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
+      <section className="flex flex-col items-center gap-6 panel px-6 py-16 text-center motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
         <svg viewBox="0 0 320 190" aria-hidden className="w-40">
           <path
             d="M72 20h176l56 150H16z"

@@ -27,7 +27,7 @@ export function AppHeader() {
   });
 
   return (
-    <header className="border-b">
+    <header className="sticky top-0 z-10 border-b bg-background/60 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 sm:px-8">
         <Brand />
         <nav aria-label="Main" className="flex gap-1 max-sm:order-last max-sm:w-full">

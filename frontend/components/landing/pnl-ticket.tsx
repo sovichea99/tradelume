@@ -9,7 +9,7 @@ const ROWS = [
 /** The worked example from docs/ARCHITECTURE.md. */
 export function PnlTicket() {
   return (
-    <div className="relative border bg-card p-6 sm:p-8">
+    <div className="panel p-6 sm:p-8">
       <dl className="font-mono text-sm tabular-nums">
         {ROWS.map((row) => (
           <div key={row.label} className="flex justify-between gap-4 border-b border-dashed py-3 motion-safe:animate-rise on-scroll">
@@ -19,7 +19,7 @@ export function PnlTicket() {
         ))}
         <div className="flex items-center justify-between gap-4 pt-6">
           <dt className="text-muted-foreground">Net P/L</dt>
-          <dd className="-rotate-3 border-2 border-gold px-4 py-2 text-3xl font-semibold motion-safe:animate-stamp on-scroll sm:text-4xl">
+          <dd className="-rotate-3 rounded-lg border-2 border-gold px-4 py-2 text-3xl font-semibold motion-safe:animate-stamp on-scroll sm:text-4xl">
             +54.30
           </dd>
         </div>

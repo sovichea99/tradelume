@@ -46,8 +46,7 @@ export function CastingChart() {
     if (!canvas || !context) return;
 
     const scene = (sceneRef.current ??= createScene());
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    let colors = readColors(canvas);
+    const colors = readColors(canvas);
     let pointer: number | null = null;
     let frame = 0;
     let previous: number | null = null;
@@ -82,10 +81,6 @@ export function CastingChart() {
       visible = entry.isIntersecting;
       restart();
     });
-    const onScheme = () => {
-      colors = readColors(canvas);
-      paint();
-    };
     const onMove = (event: PointerEvent) => {
       pointer = event.offsetX;
       if (!playing) paint();
@@ -97,7 +92,6 @@ export function CastingChart() {
 
     resize.observe(canvas);
     intersection.observe(canvas);
-    scheme.addEventListener("change", onScheme);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerleave", onLeave);
     restart();
@@ -105,14 +99,13 @@ export function CastingChart() {
       cancelAnimationFrame(frame);
       resize.disconnect();
       intersection.disconnect();
-      scheme.removeEventListener("change", onScheme);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerleave", onLeave);
     };
   }, [playing]);
 
   return (
-    <figure className="flex flex-col">
+    <figure className="panel flex flex-col p-4 sm:p-7">
       <figcaption className="flex items-end justify-between gap-4 border-b pb-3">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <span className="font-mono text-sm text-muted-foreground">XAU/USD</span>
@@ -299,8 +292,6 @@ function drawBar(context: CanvasRenderingContext2D, candle: Candle, center: numb
     context.fillStyle = colors.gold;
     context.fill(path);
   } else {
-    context.fillStyle = colors.background;
-    context.fill(path);
     context.stroke(path);
   }
   if (heat > 0) {

@@ -28,7 +28,7 @@ const DAYS = [
 
 export function MonthTray() {
   return (
-    <figure>
+    <figure className="panel p-3 sm:p-6">
       <figcaption className="flex items-baseline justify-between gap-4 pb-4">
         <span className="text-sm text-muted-foreground">November 2026, example</span>
         <span className="font-mono text-2xl font-medium tabular-nums">+655.80</span>
@@ -42,7 +42,7 @@ export function MonthTray() {
         {DAYS.map(({ day, pnl, size }) => (
           <div
             key={day}
-            className="flex h-24 flex-col border bg-card p-1.5 transition-transform duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:h-28 sm:p-2.5"
+            className="flex h-24 flex-col rounded-lg border bg-background/40 p-1.5 transition-transform duration-300 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:h-28 sm:p-2.5"
           >
             <span className="text-xs text-muted-foreground">{day}</span>
             <span className="font-mono text-[0.6875rem] font-medium tabular-nums sm:text-sm">{pnl}</span>
@@ -51,7 +51,7 @@ export function MonthTray() {
                 <span
                   style={{ height: `${size}%` }}
                   className={cn(
-                    "block min-h-1 w-full motion-safe:animate-cast on-scroll",
+                    "block min-h-1 w-full rounded-[3px] motion-safe:animate-cast on-scroll",
                     pnl.startsWith("+") ? "bg-gold" : "border border-muted-foreground",
                   )}
                 />

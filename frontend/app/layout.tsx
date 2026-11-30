@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist_Mono, Hanken_Grotesk } from "next/font/google";
 
+import { Backdrop } from "@/components/backdrop";
 import { Providers } from "@/components/providers";
 
 import "./globals.css";
@@ -14,10 +15,13 @@ export const metadata: Metadata = {
   description: "Record gold trades, see daily profit and loss, and control risk next to a live XAU/USD chart.",
 };
 
+export const viewport: Viewport = { themeColor: "#0c2a1d", colorScheme: "dark" };
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${heading.variable} ${sans.variable} ${mono.variable} scroll-smooth bg-background antialiased motion-reduce:scroll-auto`}>
+    <html lang="en" className={`dark ${heading.variable} ${sans.variable} ${mono.variable} scroll-smooth bg-background antialiased motion-reduce:scroll-auto`}>
       <body className="min-h-dvh">
+        <Backdrop />
         <Providers>{children}</Providers>
       </body>
     </html>
