@@ -10,7 +10,7 @@ One item per session. Tick it when tests pass.
 - [x] 1.5 Error handling, Clock bean, JSON decimals as strings, API versioning, Swagger (confirm springdoc supports this Boot version)
 - [x] 1.6 Backend auth: register, login, refresh rotation, logout, rate limit + tests
 - [x] 1.7 Frontend: API client, login/register, protected layout, `/api` rewrite
-- [ ] 1.8 GitHub Actions: backend tests, frontend lint + typecheck + build
+- [x] 1.8 GitHub Actions: backend tests, frontend lint + typecheck + build
 
 ## Week 2: Trades
 - [ ] 2.1 User settings and accounts (API + UI)
