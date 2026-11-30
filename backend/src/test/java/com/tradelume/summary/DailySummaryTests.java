@@ -164,6 +164,36 @@ class DailySummaryTests extends ApiTest {
 				""").param(UUID.fromString(this.account)).query(String.class).list());
 	}
 
+	/** Every trade of one day is edited at the same moment, round after round, so the edits do collide. */
+	@Test
+	void editsOfDifferentTradesAtTheSameMomentAllCount() throws Exception {
+		int threads = 8;
+		List<String> ids = new ArrayList<>();
+		for (int i = 0; i < threads; i++) {
+			ids.add(create(closed(DAY, "2650.00", "0")));
+		}
+		CyclicBarrier barrier = new CyclicBarrier(threads);
+		try (var executor = Executors.newFixedThreadPool(threads)) {
+			for (int round = 0; round < 10; round++) {
+				int version = round;
+				String exit = "26" + (51 + round) + ".00";
+				List<Future<Integer>> results = new ArrayList<>();
+				for (String id : ids) {
+					results.add(executor.submit(() -> {
+						barrier.await();
+						return put(this.user, "/trades/" + id, trade("\"version\":" + version + "," + closed(DAY, exit, "0")))
+							.status();
+					}));
+				}
+				for (var result : results) {
+					assertThat(result.get()).isEqualTo(200);
+				}
+				// 0.10 lot: 10.00 for every dollar
+				assertThat(summaries()).containsExactly("%s %d.00000 8 8 0".formatted(DAY, threads * 10 * (round + 1)));
+			}
+		}
+	}
+
 	@Test
 	void theBackfillMatches() throws Exception {
 		create(closed(DAY, "2655.50", "0.70"));
