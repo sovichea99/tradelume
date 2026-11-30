@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: gold-tracker
+  config:
+    # Local development only: values come from the root .env (relative to backend/).
+    import: "optional:file:../.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${POSTGRES_DB:gold_tracker}
+    username: ${POSTGRES_USER:gold}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
