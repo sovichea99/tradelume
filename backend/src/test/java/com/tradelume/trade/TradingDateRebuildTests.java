@@ -11,6 +11,8 @@ import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import com.tradelume.ApiTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,11 +20,18 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.Timeout.ThreadMode;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 @Timeout(value = 60, threadMode = ThreadMode.SEPARATE_THREAD)
 class TradingDateRebuildTests extends ApiTest {
+
+	@Autowired
+	private PlatformTransactionManager transactions;
 
 	private UUID user;
 
@@ -148,6 +157,26 @@ class TradingDateRebuildTests extends ApiTest {
 		assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(20));
 		assertConsistent();
 		assertThat(this.jdbc.sql("SELECT sum(trade_count) FROM daily_summaries WHERE user_id = ?").param(this.user).query(Long.class).single()).isEqualTo(20_000);
+	}
+
+	@Test
+	void waitsForAnEditThatIsStillRunning() throws Exception {
+		String id = close("2026-01-05T09:00:00Z");
+		try (var executor = Executors.newSingleThreadExecutor()) {
+			// An edit that has locked the account and still works with the old setting
+			Future<Integer> change = new TransactionTemplate(this.transactions).execute((status) -> {
+				this.jdbc.sql("SELECT 1 FROM accounts WHERE id = ? FOR UPDATE").param(UUID.fromString(this.account)).query(Integer.class).single();
+				Future<Integer> waiting = executor.submit(() -> settings("Asia/Phnom_Penh", "17:00").status());
+				assertThatExceptionOfType(TimeoutException.class).isThrownBy(() -> waiting.get(700, TimeUnit.MILLISECONDS));
+				this.jdbc.sql("UPDATE trades SET closed_at = '2026-01-05T20:00:00Z', trading_date = '2026-01-05' WHERE id = ?")
+					.param(UUID.fromString(id))
+					.update();
+				return waiting;
+			});
+			assertThat(change.get()).isEqualTo(200);
+		}
+		assertThat(date(id)).isEqualTo("2026-01-06");
+		assertConsistent();
 	}
 
 	@RepeatedTest(5)
