@@ -29,6 +29,8 @@ export function EditAccountForm({ account }: { account: Account }) {
       api.updateAccount(account.id, demo ? { name, broker: null, startBalance: null } : { name, broker: broker || null, startBalance }),
     onSuccess: (saved) => {
       form.reset(toValues(saved));
+      // The starting balance moves the equity curve.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.trades });
       queryClient.setQueryData<Account[]>(queryKeys.accounts, (current = []) => current.map((item) => (item.id === saved.id ? saved : item)));
     },
     onError: (error) => showFormError(error, ["name", "broker", "startBalance"], form.setError),

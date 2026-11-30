@@ -109,6 +109,28 @@ export type MonthSummary = {
   losingDays: number;
   days: DaySummary[];
 };
+export type DayPnl = { date: string; pnl: string };
+/** Amounts are in the currency of the account. What cannot be calculated is null. */
+export type Overview = {
+  accountId: string;
+  currency: Currency;
+  startBalance: string;
+  endBalance: string;
+  totalPnl: string;
+  tradeCount: number;
+  wins: number;
+  losses: number;
+  breakEven: number;
+  winRate: string | null;
+  profitFactor: string | null;
+  avgWin: string | null;
+  avgLoss: string | null;
+  maxDrawdown: { amount: string; percent: string | null };
+  bestDay: DayPnl | null;
+  worstDay: DayPnl | null;
+};
+export type EquityPoint = { time: string; equity: string };
+export type EquityCurve = { accountId: string; currency: Currency; startBalance: string; points: EquityPoint[] };
 export type Page<T> = { items: T[]; page: number; size: number; total: number };
 type Used = { used: number; limit: number | null };
 export type Usage = { plan: "FREE" | "PRO"; tradesThisMonth: Used; personalAccounts: Used };
@@ -156,6 +178,8 @@ export const api = {
 
   trades: (filter: TradeFilter) => request<Page<Trade>>("GET", `/trades${toQuery(filter)}`),
   month: (accountId: string, month?: string) => request<MonthSummary>("GET", `/summary/daily${toQuery({ accountId, month })}`),
+  overview: (accountId: string, from?: string) => request<Overview>("GET", `/analytics/overview${toQuery({ accountId, from })}`),
+  equityCurve: (accountId: string, from?: string) => request<EquityCurve>("GET", `/analytics/equity-curve${toQuery({ accountId, from })}`),
   trade: (id: string) => request<Trade>("GET", `/trades/${encodeURIComponent(id)}`),
   createTrade: (accountId: string, input: TradeFields) => request<Trade>("POST", "/trades", { ...input, accountId }),
   updateTrade: (id: string, version: number, input: TradeFields) =>

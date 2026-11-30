@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
+import { ChartNotice } from "@/components/chart/chart-notice";
 import { LoadState } from "@/components/app/load-state";
 import { Button } from "@/components/ui/button";
 import { api, type PriceUpdate, type Timeframe } from "@/lib/api";
@@ -74,10 +75,7 @@ export function ChartPage() {
         )}
         <p className="text-xs text-muted-foreground">
           {me.data && `Bid prices. Times in ${me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. `}
-          TradingView Lightweight Charts™ Copyright © 2025{" "}
-          <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2">
-            TradingView, Inc.
-          </a>
+          <ChartNotice />
         </p>
       </section>
     </div>

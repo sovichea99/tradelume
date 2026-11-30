@@ -36,6 +36,25 @@ export function useMonth(accountId: string | undefined, month: string | undefine
   });
 }
 
+export function useOverview(accountId: string, from: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...queryKeys.trades, "overview", accountId, from ?? "all"],
+    queryFn: () => api.overview(accountId, from),
+    enabled,
+    // Another period may keep the old numbers until the new ones are there. Another account must not.
+    placeholderData: (previous) => (previous?.accountId === accountId ? previous : undefined),
+  });
+}
+
+export function useEquityCurve(accountId: string, from: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...queryKeys.trades, "equity", accountId, from ?? "all"],
+    queryFn: () => api.equityCurve(accountId, from),
+    enabled,
+    placeholderData: (previous) => (previous?.accountId === accountId ? previous : undefined),
+  });
+}
+
 export function useTrade(id: string) {
   return useQuery({ queryKey: queryKeys.trade(id), queryFn: () => api.trade(id) });
 }

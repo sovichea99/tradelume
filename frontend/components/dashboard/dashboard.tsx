@@ -1,10 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { Amount } from "@/components/accounts/amount";
 import { CreateAccountForm } from "@/components/accounts/create-account-form";
 import { LoadState } from "@/components/app/load-state";
+import { ChartNotice } from "@/components/chart/chart-notice";
+import { StartGuide } from "@/components/dashboard/start-guide";
+import { Stats } from "@/components/dashboard/stats";
 import { TradeList } from "@/components/trades/trade-list";
 import { buttonVariants } from "@/components/ui/button";
 import { describeAccount } from "@/lib/accounts/labels";
@@ -12,7 +17,10 @@ import { useSelectedAccount } from "@/lib/accounts/selected";
 import type { Account } from "@/lib/api";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
-import { useAccounts, useMe, useTrades } from "@/lib/queries";
+import { PERIODS, periodStart, readPeriod } from "@/lib/dashboard/period";
+import { useAccounts, useEquityCurve, useMe, useMonth, useOverview, useTrades } from "@/lib/queries";
+
+const EquityChart = dynamic(() => import("@/components/dashboard/equity-chart"), { ssr: false });
 
 export function Dashboard() {
   const session = useSession();
@@ -21,14 +29,14 @@ export function Dashboard() {
   const name = session.status === "authenticated" ? session.user.displayName : "";
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8">
       <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance break-words motion-safe:animate-rise">Welcome, {name}</h1>
       {!accounts.data ? (
         <LoadState error={accounts.error} retry={() => void accounts.refetch()} />
       ) : account ? (
         <>
           <AccountSummary account={account} />
-          <LatestTrades account={account} />
+          <AccountDashboard key={account.id} account={account} />
         </>
       ) : (
         <section className="panel flex max-w-3xl flex-col gap-8 p-6 motion-safe:animate-rise sm:p-8">
@@ -55,7 +63,7 @@ function AccountSummary({ account }: { account: Account }) {
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-sm text-muted-foreground">Starting balance</span>
-        <Amount value={account.startBalance} currency={account.currency} className="text-3xl font-medium sm:text-4xl" />
+        <Amount value={account.startBalance} currency={account.currency} className="text-2xl font-medium" />
       </div>
       <Link href="/settings" className="text-sm underline decoration-gold decoration-2 underline-offset-4">
         Edit account
@@ -64,55 +72,72 @@ function AccountSummary({ account }: { account: Account }) {
   );
 }
 
-function LatestTrades({ account }: { account: Account }) {
+function AccountDashboard({ account }: { account: Account }) {
+  const period = readPeriod(useSearchParams().get("period"));
   const me = useMe();
-  const trades = useTrades({ accountId: account.id, size: 5 });
-  if (!me.data || !trades.data) {
-    return <LoadState error={me.error ?? trades.error} retry={() => void Promise.all([me.refetch(), trades.refetch()])} />;
+  // Its answer says which day it is for the user.
+  const month = useMonth(account.id, undefined);
+  const latest = useTrades({ accountId: account.id, size: 5 });
+  const open = useTrades({ accountId: account.id, status: "OPEN", size: 1 });
+  const ready = month.data !== undefined;
+  const from = month.data && periodStart(period, month.data.today);
+  const overview = useOverview(account.id, from, ready);
+  const curve = useEquityCurve(account.id, from, ready);
+
+  if (!me.data || !latest.data || !open.data || !overview.data || !curve.data) {
+    const queries = [me, month, latest, open, overview, curve];
+    return <LoadState error={queries.find(({ error }) => error)?.error} retry={() => void Promise.all(queries.map(({ refetch }) => refetch()))} />;
   }
-  if (trades.data.items.length === 0) return <NoTrades account={account} />;
+  if (latest.data.total === 0) return account.type === "DEMO" ? <PracticeIsComing /> : <StartGuide me={me.data} />;
+
+  const label = PERIODS.find(({ value }) => value === period)!.label;
   return (
-    <section className="flex flex-col gap-4 motion-safe:animate-rise">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-heading text-2xl font-semibold">Latest trades</h2>
-        <Link href="/trades" className="text-sm underline decoration-gold decoration-2 underline-offset-4">
-          All trades
-        </Link>
+    <>
+      <nav aria-label="Period" className="flex flex-wrap gap-1">
+        {PERIODS.map(({ value, label }) => (
+          <Link
+            key={value}
+            href={value === "all" ? "/dashboard" : `/dashboard?period=${value}`}
+            scroll={false}
+            aria-current={value === period ? "true" : undefined}
+            className={cn(buttonVariants({ variant: value === period ? "default" : "ghost" }), "h-10 px-4")}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className={cn("flex flex-col gap-6 transition-opacity", (overview.isPlaceholderData || curve.isPlaceholderData) && "opacity-60")}>
+        <section className="panel flex flex-col gap-4 p-5 sm:p-7" aria-label="Equity curve">
+          <h2 className="font-heading text-xl font-semibold">Equity curve</h2>
+          {curve.data.points.length > 0 ? (
+            <EquityChart curve={curve.data} timezone={me.data.timezone} />
+          ) : (
+            <p className="py-10 text-center text-muted-foreground">No closed trades in this period.</p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            One step for every closed trade. <ChartNotice />
+          </p>
+        </section>
+        <Stats overview={overview.data} openTrades={open.data.total} period={label} />
       </div>
-      <TradeList trades={trades.data.items} currency={account.currency} timezone={me.data.timezone} />
-    </section>
+      <section className="flex flex-col gap-4">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="font-heading text-2xl font-semibold">Latest trades</h2>
+          <Link href="/trades" className="text-sm underline decoration-gold decoration-2 underline-offset-4">
+            All trades
+          </Link>
+        </div>
+        <TradeList trades={latest.data.items} currency={account.currency} timezone={me.data.timezone} />
+      </section>
+    </>
   );
 }
 
-function NoTrades({ account }: { account: Account }) {
-  const demo = account.type === "DEMO";
+function PracticeIsComing() {
   return (
-    <section className="panel flex flex-col items-center gap-6 px-6 py-16 text-center motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
-      <svg viewBox="0 0 120 60" aria-hidden className="w-48 overflow-visible">
-        <path
-          d="M4 50 34 34 56 42 108 10"
-          fill="none"
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength="100"
-          className="stroke-mint [stroke-dasharray:100] motion-safe:animate-draw"
-        />
-        <circle cx="108" cy="10" r="6" className="origin-center fill-gold [transform-box:fill-box] motion-safe:animate-stamp motion-safe:[animation-delay:1.3s]" />
-      </svg>
-      <div className="flex max-w-md flex-col gap-2">
-        <h2 className="font-heading text-2xl font-semibold">{demo ? "Practice trading is coming" : "No trades yet"}</h2>
-        <p className="text-pretty text-muted-foreground">
-          {demo
-            ? "You will buy and sell on the live chart with this virtual balance. This is planned for later."
-            : "Add your first trade, and its profit or loss is worked out for you."}
-        </p>
-      </div>
-      {!demo && (
-        <Link href="/trades/new" className={cn(buttonVariants(), "h-11 px-5 text-base")}>
-          Add trade
-        </Link>
-      )}
+    <section className="panel flex flex-col items-center gap-2 px-6 py-16 text-center motion-safe:animate-rise">
+      <h2 className="font-heading text-2xl font-semibold">Practice trading is coming</h2>
+      <p className="max-w-md text-pretty text-muted-foreground">You will buy and sell on the live chart with this virtual balance. This is planned for later.</p>
     </section>
   );
 }
