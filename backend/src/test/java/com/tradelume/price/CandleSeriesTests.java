@@ -39,6 +39,11 @@ class CandleSeriesTests {
 		}
 
 		@Override
+		public boolean isSimulated() {
+			return false;
+		}
+
+		@Override
 		public List<Candle> candles(Timeframe timeframe, int count) {
 			assertThat(timeframe).isEqualTo(Timeframe.M1);
 			assertThat(count).isEqualTo(1000);

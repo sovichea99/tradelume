@@ -11,6 +11,9 @@ interface PriceProvider {
 	 */
 	PriceConnection connect(PriceListener listener);
 
+	/** Whether the prices are made up. Users must be told. */
+	boolean isSimulated();
+
 	/**
 	 * Loads the newest candles, oldest first. Periods without prices are left out, and the last candle may
 	 * still be open.

@@ -74,7 +74,8 @@ class PriceFeed {
 	/** Can be called by any thread. */
 	PriceUpdate latest() {
 		Tick tick = this.latest.get();
-		return PriceUpdate.of(tick, status(tick, this.clock.instant()), this.candles.currentMinute());
+		return PriceUpdate.of(tick, status(tick, this.clock.instant()), this.provider.isSimulated(),
+				this.candles.currentMinute());
 	}
 
 	private PriceStatus status(@Nullable Tick tick, Instant now) {

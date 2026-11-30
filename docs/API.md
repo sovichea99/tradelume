@@ -157,9 +157,9 @@ WebSocket (STOMP) endpoint `/ws`, only from the site's own origin. `CONNECT` nee
 Message:
 ```json
 { "symbol": "XAUUSD", "bid": "2650.10", "ask": "2650.40", "time": "2026-11-30T08:00:00.250Z", "status": "LIVE",
-  "candle": { "time": "2026-11-30T08:00:00Z", "open": "2649.80", "high": "2650.60", "low": "2649.70", "close": "2650.10" } }
+  "simulated": false, "candle": { "time": "2026-11-30T08:00:00Z", "open": "2649.80", "high": "2650.60", "low": "2649.70", "close": "2650.10" } }
 ```
-`candle` is the current 1 minute candle, built from every price and not only the sent ones. Merge it into the last candle of any timeframe: raise `high`, lower `low`, take `close`, or start a new candle. It is null until the first price.
+`simulated` is true when the prices are made up (`PRICE_PROVIDER=fake`); the UI must say so. `candle` is the current 1 minute candle, built from every price and not only the sent ones. Merge it into the last candle of any timeframe: raise `high`, lower `low`, take `close`, or start a new candle. It is null until the first price.
 
 `GET /price/candles` is an array of such candles, oldest first; the last one may still be open. `time` is the start of the candle in UTC, prices are bids. Times without prices (weekend, daily break) have no candle. After the status was STALE, load the candles again: missed ones are filled in. 503 `INTERNAL_ERROR` if the history cannot be loaded.
 `GET /price/latest` returns the same. `status` is LIVE, STALE (no price for 15 s while the market is open) or CLOSED (no price, and the market is closed). `bid`, `ask` and `time` are null until the first price arrives. A message is sent when the price or the status changes, at most 4 a second.

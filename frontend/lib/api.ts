@@ -96,6 +96,20 @@ export type Page<T> = { items: T[]; page: number; size: number; total: number };
 type Used = { used: number; limit: number | null };
 export type Usage = { plan: "FREE" | "PRO"; tradesThisMonth: Used; personalAccounts: Used };
 
+export type Timeframe = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
+/** Bid prices. The time is the start of the candle. */
+export type Candle = { time: string; open: string; high: string; low: string; close: string };
+export type PriceUpdate = {
+  symbol: string;
+  bid: string | null;
+  ask: string | null;
+  time: string | null;
+  status: "LIVE" | "STALE" | "CLOSED";
+  simulated: boolean;
+  /** The current 1 minute candle. */
+  candle: Candle | null;
+};
+
 /** The only place that calls the backend. Add a typed function here for every endpoint. */
 export const api = {
   register: (input: RegisterInput) => authenticate("/auth/register", input),
@@ -117,6 +131,9 @@ export const api = {
   accounts: () => request<Account[]>("GET", "/accounts"),
   createAccount: (input: CreateAccountInput) => request<Account>("POST", "/accounts", input),
   updateAccount: (id: string, input: UpdateAccountInput) => request<Account>("PUT", `/accounts/${encodeURIComponent(id)}`, input),
+  latestPrice: () => request<PriceUpdate>("GET", "/price/latest"),
+  candles: (timeframe: Timeframe) => request<Candle[]>("GET", `/price/candles${toQuery({ tf: timeframe, limit: 1000 })}`),
+
   usage: () => request<Usage>("GET", "/me/usage"),
   archiveAccount: (id: string) => request<void>("DELETE", `/accounts/${encodeURIComponent(id)}`),
 

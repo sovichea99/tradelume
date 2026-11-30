@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/chart", label: "Chart" },
   { href: "/trades", label: "Trades" },
   { href: "/settings", label: "Settings" },
 ] as const;

@@ -12,7 +12,7 @@ class FakeMarket {
 
 	private static final long START = 363_000;
 
-	private static final int MAX_STEP = 30;
+	private static final int MAX_STEP = 8;
 
 	/** The higher, the further the price wanders off. */
 	private static final long PULL = 1000;

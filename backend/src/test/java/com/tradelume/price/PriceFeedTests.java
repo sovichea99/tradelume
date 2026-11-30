@@ -380,6 +380,11 @@ class PriceFeedTests {
 		}
 
 		@Override
+		public boolean isSimulated() {
+			return false;
+		}
+
+		@Override
 		public List<Candle> candles(Timeframe timeframe, int count) {
 			this.loads++;
 			return this.history;

@@ -49,6 +49,11 @@ class FakePriceProvider implements PriceProvider {
 	}
 
 	@Override
+	public boolean isSimulated() {
+		return true;
+	}
+
+	@Override
 	public synchronized List<Candle> candles(Timeframe timeframe, int count) {
 		if (this.refusing) {
 			throw new PriceProviderException("The fake provider refuses to load candles");

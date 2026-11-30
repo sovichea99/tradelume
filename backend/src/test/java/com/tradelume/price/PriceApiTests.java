@@ -34,6 +34,7 @@ class PriceApiTests extends ApiTest {
 		}
 		assertThat(price.<String>json("$.symbol")).isEqualTo("XAUUSD");
 		assertThat(price.<String>json("$.status")).isEqualTo("LIVE");
+		assertThat(price.<Boolean>json("$.simulated")).isTrue();
 		assertThat(new BigDecimal(price.<String>json("$.ask"))).isGreaterThan(new BigDecimal(price.<String>json("$.bid")));
 		assertThat(Instant.parse(price.json("$.time"))).isAfter(Instant.now().minus(Duration.ofSeconds(15)));
 	}

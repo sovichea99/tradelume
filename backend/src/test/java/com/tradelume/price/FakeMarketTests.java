@@ -34,7 +34,7 @@ class FakeMarketTests {
 	void pricesMove() {
 		FakeMarket market = new FakeMarket(new Random(1), Instant.EPOCH);
 		assertThat(IntStream.range(0, 100).mapToObj((i) -> market.next(Instant.EPOCH).bid()).distinct().count())
-			.isGreaterThan(50);
+			.isGreaterThan(20);
 	}
 
 	@Test
