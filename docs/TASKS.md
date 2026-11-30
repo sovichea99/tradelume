@@ -28,7 +28,7 @@ One item per session. Tick it when tests pass.
 - [x] 3.4 STOMP broadcast with JWT on CONNECT
 - [x] 3.5 Candle history endpoint + live candle builder
 - [x] 3.6 Chart UI with timeframes, bid/ask and stale state
-- [ ] 3.7 Real provider client
+- [x] 3.7 Real provider client
 
 ## Week 4: Daily P/L and dashboard
 - [ ] 4.1 Daily summary recompute in the trade transaction + concurrency test
