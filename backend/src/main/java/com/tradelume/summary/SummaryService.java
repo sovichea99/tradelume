@@ -3,10 +3,12 @@ package com.tradelume.summary;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
+import com.tradelume.common.Decimals;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,20 @@ public class SummaryService {
 		this.jdbc = jdbc;
 		this.batch = batch;
 		this.clock = clock;
+	}
+
+	/** The days of a month that have closed trades, in order. The caller has checked whose account it is. */
+	@Transactional(readOnly = true)
+	public List<DaySummary> days(UUID userId, UUID accountId, YearMonth month) {
+		return this.jdbc.sql("""
+				SELECT date, pnl, trade_count, wins, losses FROM daily_summaries
+				WHERE user_id = ? AND account_id = ? AND date BETWEEN ? AND ? ORDER BY date
+				""")
+			.params(userId, accountId, month.atDay(1), month.atEndOfMonth())
+			.query((row, index) -> new DaySummary(row.getObject("date", LocalDate.class),
+					Decimals.trim(row.getBigDecimal("pnl")), row.getLong("trade_count"), row.getLong("wins"),
+					row.getLong("losses")))
+			.list();
 	}
 
 	/** Replaces all totals of a user. The caller holds the locks of all their accounts. */

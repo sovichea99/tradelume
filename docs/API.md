@@ -5,7 +5,7 @@ Base path `/api/v1`. JSON. All endpoints need `Authorization: Bearer <token>` un
 ## Conventions
 - Decimals are strings (`"2650.50"`); timestamps are ISO-8601 UTC; ids are UUIDs
 - Lists: `?page=0&size=20` → `{ "items": [], "page": 0, "size": 20, "total": 0 }`
-- `accountId` is optional on summary, analytics and risk status; the default is all active accounts
+- `accountId` is required on summary; on analytics and risk status it is optional and the default is all active accounts
 - `from` and `to` are trading dates, both inclusive
 - Errors are `application/problem+json`:
 ```json
@@ -118,12 +118,16 @@ List: newest `openedAt` first; `size` 1-100 (default 20). Without `accountId`, a
 ## Summary
 | Method | Path | Result |
 |---|---|---|
-| GET | /summary/daily?month=2026-11&accountId= | days + month total |
+| GET | /summary/daily?accountId=&month=2026-11 | the month, and every day with closed trades |
 
 ```json
-{ "month": "2026-11", "total": "54.30",
+{ "accountId": "...", "currency": "USD", "month": "2026-11", "today": "2026-12-01",
+  "total": "54.30", "tradeCount": 1, "wins": 1, "losses": 0, "winningDays": 1, "losingDays": 0,
   "days": [{ "date": "2026-11-30", "pnl": "54.30", "tradeCount": 1, "wins": 1, "losses": 0 }] }
 ```
+- `accountId` is required, because dollars and cents cannot be added together. An archived account can be read
+- `month` is 2000-01 to 2100-12; without it, the month of `today`. `today` is the current trading date of the user
+- Days are in order; days without closed trades are left out. Amounts are in the account's currency
 
 ## Analytics
 | Method | Path | Result |

@@ -92,6 +92,23 @@ export type Trade = TradeFields & {
   createdAt: string;
 };
 export type TradeFilter = { accountId?: string; status?: TradeStatus; side?: TradeSide; from?: string; to?: string; page?: number; size?: number };
+export type DaySummary = { date: string; pnl: string; tradeCount: number; wins: number; losses: number };
+/** Amounts are in the currency of the account. */
+export type MonthSummary = {
+  accountId: string;
+  currency: Currency;
+  /** yyyy-MM */
+  month: string;
+  /** The current trading date of the user. */
+  today: string;
+  total: string;
+  tradeCount: number;
+  wins: number;
+  losses: number;
+  winningDays: number;
+  losingDays: number;
+  days: DaySummary[];
+};
 export type Page<T> = { items: T[]; page: number; size: number; total: number };
 type Used = { used: number; limit: number | null };
 export type Usage = { plan: "FREE" | "PRO"; tradesThisMonth: Used; personalAccounts: Used };
@@ -138,6 +155,7 @@ export const api = {
   archiveAccount: (id: string) => request<void>("DELETE", `/accounts/${encodeURIComponent(id)}`),
 
   trades: (filter: TradeFilter) => request<Page<Trade>>("GET", `/trades${toQuery(filter)}`),
+  month: (accountId: string, month?: string) => request<MonthSummary>("GET", `/summary/daily${toQuery({ accountId, month })}`),
   trade: (id: string) => request<Trade>("GET", `/trades/${encodeURIComponent(id)}`),
   createTrade: (accountId: string, input: TradeFields) => request<Trade>("POST", "/trades", { ...input, accountId }),
   updateTrade: (id: string, version: number, input: TradeFields) =>

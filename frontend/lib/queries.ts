@@ -27,6 +27,15 @@ export function useTrades(filter: TradeFilter, enabled = true) {
   return useQuery({ queryKey: [...queryKeys.trades, filter], queryFn: () => api.trades(filter), enabled });
 }
 
+/** Below the key of the trades, so that every change of a trade also refreshes it. */
+export function useMonth(accountId: string | undefined, month: string | undefined) {
+  return useQuery({
+    queryKey: [...queryKeys.trades, "month", accountId, month ?? "current"],
+    queryFn: () => api.month(accountId!, month),
+    enabled: accountId !== undefined,
+  });
+}
+
 export function useTrade(id: string) {
   return useQuery({ queryKey: queryKeys.trade(id), queryFn: () => api.trade(id) });
 }

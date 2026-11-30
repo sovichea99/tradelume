@@ -30,3 +30,16 @@ export function formatPnl(value: string): string {
   const sign = rounded.startsWith("-") || rounded === "0.00" ? "" : "+";
   return sign + formatMoney(rounded);
 }
+
+/** A short profit or loss for small spaces, always with its sign. For display only: it is not exact. */
+export function formatCompactPnl(value: string): string {
+  const full = formatPnl(value);
+  const number = Math.abs(Number(value));
+  if (full === "0.00") return "0";
+  const sign = full[0];
+  if (number < 10) return sign + number.toFixed(2);
+  if (number < 9_999.5) return sign + Math.round(number).toString();
+  if (number < 999_950) return `${sign}${(number / 1_000).toFixed(number < 99_950 ? 1 : 0)}k`;
+  if (number < 999_950_000) return `${sign}${(number / 1_000_000).toFixed(1)}M`;
+  return `${sign}${(number / 1_000_000_000).toFixed(1)}B`;
+}
