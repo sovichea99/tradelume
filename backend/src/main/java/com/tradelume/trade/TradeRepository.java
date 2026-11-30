@@ -1,10 +1,12 @@
 package com.tradelume.trade;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.tradelume.summary.DayTotals;
 import jakarta.persistence.LockModeType;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -15,6 +17,17 @@ import org.springframework.data.repository.Repository;
 
 /** The specification must come from {@link TradeSpecifications}, which always filters by user. */
 interface TradeRepository extends Repository<Trade, UUID>, JpaSpecificationExecutor<Trade> {
+
+	@Query("select t.accountId from Trade t where t.id = :id and t.userId = :userId and t.deletedAt is null")
+	Optional<UUID> findAccountId(UUID id, UUID userId);
+
+	/** Only closed trades have a trading date. The sum is null without any. */
+	@Query("""
+			select new com.tradelume.summary.DayTotals(sum(t.pnl), count(t),
+				count(case when t.pnl > 0 then 1 end), count(case when t.pnl < 0 then 1 end))
+			from Trade t
+			where t.userId = :userId and t.accountId = :accountId and t.tradingDate = :date and t.deletedAt is null""")
+	DayTotals totals(UUID userId, UUID accountId, LocalDate date);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select t from Trade t where t.id = :id and t.userId = :userId and t.deletedAt is null")

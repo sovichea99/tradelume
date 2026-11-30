@@ -11,6 +11,7 @@ import com.tradelume.user.User;
 import com.tradelume.user.UserService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -49,6 +50,16 @@ public class AccountService {
 	@Transactional(readOnly = true)
 	public Account get(UUID userId, UUID id) {
 		return this.accounts.findByIdAndUserId(id, userId)
+			.orElseThrow(() -> ApiException.notFound("Account not found."));
+	}
+
+	/**
+	 * Like {@link #get}, and locks the account until the end of the transaction. Everything that changes
+	 * trades of an account does this first, so that the totals of a day are never based on old data.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Account getAndLock(UUID userId, UUID id) {
+		return this.accounts.findAndLock(id, userId)
 			.orElseThrow(() -> ApiException.notFound("Account not found."));
 	}
 

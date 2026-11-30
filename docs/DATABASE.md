@@ -138,6 +138,9 @@ CREATE TABLE daily_summaries (
 ## V3__trades_created_index.sql
 - `ix_trades_user_created`: counts the trades a user added this month, including deleted ones
 
+## V4__backfill_daily_summaries.sql
+- Fills `daily_summaries` for trades closed before task 4.1. A day without closed trades has no row
+
 ## Later migrations
 - `alerts` (user_id, type, threshold, triggered_at, active)
 - `subscriptions` (user_id, Stripe ids, status, period end)

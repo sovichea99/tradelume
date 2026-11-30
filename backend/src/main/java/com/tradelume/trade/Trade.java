@@ -117,6 +117,10 @@ public class Trade {
 		return this.id;
 	}
 
+	public UUID getUserId() {
+		return this.userId;
+	}
+
 	public UUID getAccountId() {
 		return this.accountId;
 	}

@@ -80,7 +80,7 @@ local time >= cutoff  → local date + 1 day
 ```
 Changing timezone or cutoff recomputes all trading dates and summaries for that user.
 
-**Daily summary:** on every trade change, lock the account row, then recompute the affected dates (old and new) from trades, in the same transaction. Recomputing avoids drift; the lock avoids concurrent overwrites.
+**Daily summary:** on every trade change, lock the account row, then recompute the affected dates (old and new) from trades, in the same transaction. Recomputing avoids drift; the lock avoids concurrent overwrites. Locks are always taken in the order user, account, trade. `trade_count` counts closed trades; a day without any has no row.
 
 **Analytics**
 - win: net pnl > 0, loss: net pnl < 0, otherwise break-even

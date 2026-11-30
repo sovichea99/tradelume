@@ -7,6 +7,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import com.tradelume.account.Account;
@@ -14,6 +16,7 @@ import com.tradelume.account.AccountService;
 import com.tradelume.account.AccountType;
 import com.tradelume.billing.PlanLimitService;
 import com.tradelume.common.error.ApiException;
+import com.tradelume.summary.SummaryService;
 import com.tradelume.user.User;
 import com.tradelume.user.UserService;
 import org.jspecify.annotations.Nullable;
@@ -42,14 +45,17 @@ public class TradeService {
 
 	private final PlanLimitService planLimits;
 
+	private final SummaryService summaries;
+
 	private final Clock clock;
 
 	TradeService(TradeRepository trades, AccountService accounts, UserService users,
-			PlanLimitService planLimits, Clock clock) {
+			PlanLimitService planLimits, SummaryService summaries, Clock clock) {
 		this.trades = trades;
 		this.accounts = accounts;
 		this.users = users;
 		this.planLimits = planLimits;
+		this.summaries = summaries;
 		this.clock = clock;
 	}
 
@@ -77,14 +83,19 @@ public class TradeService {
 	@Transactional
 	Trade create(UUID userId, TradeRequest request) {
 		User user = this.users.getAndLock(userId);
-		Account account = this.accounts.getActive(userId, request.accountId());
+		Account account = this.accounts.getAndLock(userId, request.accountId());
+		if (account.isArchived()) {
+			throw ApiException.notFound("Account not found.");
+		}
 		if (account.getType() != AccountType.PERSONAL) {
 			throw ApiException.invalid("accountId", "must be a personal account");
 		}
 		Trade trade = new Trade(userId, account.getId(), this.clock.instant());
 		apply(trade, userId, request);
 		this.planLimits.checkTradesThisMonth(user.getPlan(), countAddedThisMonth(user));
-		return this.trades.saveAndFlush(trade);
+		Trade saved = this.trades.saveAndFlush(trade);
+		summarize(saved, null);
+		return saved;
 	}
 
 	/** Personal trades the user added this month, including deleted ones, so that deleting frees nothing. */
@@ -102,30 +113,32 @@ public class TradeService {
 
 	@Transactional
 	Trade update(UUID userId, UUID id, TradeRequest request) {
-		Trade trade = get(userId, id);
-		checkChangeable(userId, trade);
+		Trade trade = getChangeable(userId, id);
 		if (trade.getVersion() != request.version()) {
 			throw ApiException.conflict("The trade was changed by another request.");
 		}
+		LocalDate oldDate = trade.getTradingDate();
 		apply(trade, userId, request);
-		return this.trades.saveAndFlush(trade);
+		Trade saved = this.trades.saveAndFlush(trade);
+		summarize(saved, oldDate);
+		return saved;
 	}
 
 	/** Returns the key of the screenshot that is no longer needed, if there was one. */
 	@Transactional
 	Optional<String> delete(UUID userId, UUID id) {
-		Trade trade = getAndLock(userId, id);
-		checkChangeable(userId, trade);
+		Trade trade = getChangeable(userId, id);
 		Optional<String> key = Optional.ofNullable(trade.getScreenshotKey());
 		trade.delete(this.clock.instant());
 		this.trades.saveAndFlush(trade);
+		summarize(trade, null);
 		this.trades.setScreenshotKey(id, userId, null);
 		return key;
 	}
 
 	@Transactional(readOnly = true)
 	void checkChangeable(UUID userId, UUID id) {
-		checkChangeable(userId, get(userId, id));
+		checkChangeable(this.accounts.get(userId, get(userId, id).getAccountId()));
 	}
 
 	/**
@@ -134,23 +147,39 @@ public class TradeService {
 	 */
 	@Transactional
 	Optional<String> replaceScreenshot(UUID userId, UUID id, @Nullable String key) {
-		Trade trade = getAndLock(userId, id);
-		checkChangeable(userId, trade);
+		Trade trade = getChangeable(userId, id);
 		Optional<String> old = Optional.ofNullable(trade.getScreenshotKey());
 		this.trades.setScreenshotKey(id, userId, key);
 		return old;
 	}
 
-	private Trade getAndLock(UUID userId, UUID id) {
+	/** Locks the account, then the trade. */
+	private Trade getChangeable(UUID userId, UUID id) {
+		UUID accountId = this.trades.findAccountId(id, userId).orElseThrow(TradeService::unknownTrade);
+		checkChangeable(this.accounts.getAndLock(userId, accountId));
 		return this.trades.findAndLock(id, userId).orElseThrow(TradeService::unknownTrade);
+	}
+
+	/** Recalculates the day of a trade and, if it moved, its old day. */
+	private void summarize(Trade trade, @Nullable LocalDate oldDate) {
+		Set<LocalDate> dates = new TreeSet<>();
+		if (trade.getTradingDate() != null) {
+			dates.add(trade.getTradingDate());
+		}
+		if (oldDate != null) {
+			dates.add(oldDate);
+		}
+		for (LocalDate date : dates) {
+			this.summaries.store(trade.getUserId(), trade.getAccountId(), date,
+					this.trades.totals(trade.getUserId(), trade.getAccountId(), date));
+		}
 	}
 
 	private static ApiException unknownTrade() {
 		return ApiException.notFound("Trade not found.");
 	}
 
-	private void checkChangeable(UUID userId, Trade trade) {
-		Account account = this.accounts.get(userId, trade.getAccountId());
+	private static void checkChangeable(Account account) {
 		if (account.isArchived()) {
 			throw ApiException.conflict("The account of this trade is archived.");
 		}
