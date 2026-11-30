@@ -98,6 +98,10 @@ public class Account {
 		return this.startBalance;
 	}
 
+	public boolean isArchived() {
+		return this.archivedAt != null;
+	}
+
 	public Integer getLeverage() {
 		return this.leverage;
 	}

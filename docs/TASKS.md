@@ -16,7 +16,7 @@ One item per session. Tick it when tests pass.
 - [x] 2.1 User settings and accounts (API + UI): personal/demo, dollar/cent, account switcher
 - [x] 2.2 P/L calculator + unit tests (buy, sell, fees, credits, rounding)
 - [x] 2.3 Trading-date calculator + unit tests (cutoff, DST, timezones)
-- [ ] 2.4 Trade CRUD API + user isolation tests
+- [x] 2.4 Trade CRUD API + user isolation tests
 - [ ] 2.5 `PlanLimitService` with configurable limits
 - [ ] 2.6 Trade list, filters and form UI
 - [ ] 2.7 Screenshot upload

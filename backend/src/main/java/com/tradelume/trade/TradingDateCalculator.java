@@ -22,4 +22,10 @@ public final class TradingDateCalculator {
 		return nextDay ? local.toLocalDate().plusDays(1) : local.toLocalDate();
 	}
 
+	/** The first moment of a trading date. */
+	public static Instant start(LocalDate tradingDate, ZoneId timezone, LocalTime cutoff) {
+		LocalDate day = cutoff.equals(LocalTime.MIDNIGHT) ? tradingDate : tradingDate.minusDays(1);
+		return day.atTime(cutoff).atZone(timezone).toInstant();
+	}
+
 }

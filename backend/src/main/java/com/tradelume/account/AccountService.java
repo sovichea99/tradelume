@@ -40,6 +40,13 @@ public class AccountService {
 			.orElseThrow(() -> ApiException.notFound("Account not found."));
 	}
 
+	/** Also finds an archived account, for reading its history. */
+	@Transactional(readOnly = true)
+	public Account get(UUID userId, UUID id) {
+		return this.accounts.findByIdAndUserId(id, userId)
+			.orElseThrow(() -> ApiException.notFound("Account not found."));
+	}
+
 	@Transactional
 	Account create(UUID userId, CreateAccountRequest request) {
 		this.users.get(userId);

@@ -13,6 +13,8 @@ interface AccountRepository extends Repository<Account, UUID> {
 
 	List<Account> findByUserIdAndArchivedAtIsNullOrderByCreatedAtAscIdAsc(UUID userId);
 
+	Optional<Account> findByIdAndUserId(UUID id, UUID userId);
+
 	Optional<Account> findByIdAndUserIdAndArchivedAtIsNull(UUID id, UUID userId);
 
 }
