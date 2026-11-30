@@ -103,4 +103,4 @@ Round down to 0.01. Below 0.01, return 0 with a warning. Example: 10,000 at 1% w
 - Bucket4j rate limiting on auth and write endpoints (shared store when running several instances)
 - Flyway for all schema changes
 - Soft delete on trades; audit fields on tables
-- Screenshots: private local volume first, S3-compatible storage later. Validate type and size (5 MB), generate the file name, check ownership on download
+- Screenshots: private local volume first, S3-compatible storage later. PNG and JPEG only, 5 MB and 20 megapixels; re-encoded to drop hidden data; the server generates the file name; ownership is checked on download

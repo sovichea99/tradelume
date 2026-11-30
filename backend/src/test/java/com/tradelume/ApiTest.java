@@ -72,7 +72,7 @@ public abstract class ApiTest extends IntegrationTest {
 		return new Response(result.getStatus().value(), (body != null) ? new String(body, StandardCharsets.UTF_8) : "");
 	}
 
-	private String token(UUID user) {
+	protected String token(UUID user) {
 		Instant now = Instant.now();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 			.issuer("tradelume")

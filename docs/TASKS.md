@@ -19,7 +19,7 @@ One item per session. Tick it when tests pass.
 - [x] 2.4 Trade CRUD API + user isolation tests
 - [x] 2.5 `PlanLimitService` with configurable limits
 - [x] 2.6 Trade list, filters and form UI
-- [ ] 2.7 Screenshot upload
+- [x] 2.7 Screenshot upload
 
 ## Week 3: Live chart
 - [ ] 3.1 Choose the price provider (PRD open decisions)

@@ -8,6 +8,7 @@ export const queryKeys = {
   accounts: ["accounts"],
   trades: ["trades"],
   trade: (id: string) => ["trade", id],
+  screenshot: (id: string) => ["screenshot", id],
 } as const;
 
 export function useMe() {
@@ -28,6 +29,10 @@ export function useTrades(filter: TradeFilter, enabled = true) {
 
 export function useTrade(id: string) {
   return useQuery({ queryKey: queryKeys.trade(id), queryFn: () => api.trade(id) });
+}
+
+export function useScreenshot(id: string, enabled: boolean) {
+  return useQuery({ queryKey: queryKeys.screenshot(id), queryFn: () => api.screenshot(id), enabled, staleTime: Infinity });
 }
 
 /** Call after a trade was saved (with the result) or deleted. */

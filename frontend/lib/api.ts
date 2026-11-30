@@ -87,6 +87,7 @@ export type Trade = TradeFields & {
   /** In the currency of the account. */
   pnl: string | null;
   tradingDate: string | null;
+  hasScreenshot: boolean;
   version: number;
   createdAt: string;
 };
@@ -124,6 +125,13 @@ export const api = {
   createTrade: (accountId: string, input: TradeFields) => request<Trade>("POST", "/trades", { ...input, accountId }),
   updateTrade: (id: string, version: number, input: TradeFields) =>
     request<Trade>("PUT", `/trades/${encodeURIComponent(id)}`, { ...input, version }),
+  screenshot: (id: string) => request<Blob>("GET", `/trades/${encodeURIComponent(id)}/screenshot`),
+  uploadScreenshot: (id: string, file: File) => {
+    const form = new FormData();
+    form.set("file", file);
+    return request<Trade>("POST", `/trades/${encodeURIComponent(id)}/screenshot`, form);
+  },
+  removeScreenshot: (id: string) => request<void>("DELETE", `/trades/${encodeURIComponent(id)}/screenshot`),
   deleteTrade: (id: string) => request<void>("DELETE", `/trades/${encodeURIComponent(id)}`),
 };
 
@@ -197,8 +205,10 @@ function exclusive<T>(task: () => Promise<T>): Promise<T> {
 }
 
 async function send<T>(method: Method, path: string, body?: unknown, token?: string | null): Promise<T> {
-  const headers = new Headers({ Accept: "application/json" });
-  if (body !== undefined) headers.set("Content-Type", "application/json");
+  const headers = new Headers({ Accept: "application/json, image/*" });
+  // The browser sets the type of a form itself, because it contains a generated boundary.
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   let response: Response;
@@ -206,7 +216,7 @@ async function send<T>(method: Method, path: string, body?: unknown, token?: str
     response = await fetch(BASE + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: isForm ? body : body === undefined ? undefined : JSON.stringify(body),
       credentials: "same-origin",
       cache: "no-store",
     });
@@ -214,6 +224,8 @@ async function send<T>(method: Method, path: string, body?: unknown, token?: str
     throw unreachable(0);
   }
   if (response.status === 204) return undefined as T;
+
+  if (response.ok && response.headers.get("Content-Type")?.startsWith("image/")) return (await response.blob()) as T;
 
   const payload: unknown = await response.json().catch(() => null);
   if (response.ok && payload !== null) return payload as T;

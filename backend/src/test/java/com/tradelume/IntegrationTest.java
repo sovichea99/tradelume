@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = { "app.auth.jwt-secret=test-secret-with-at-least-32-bytes-0123456789",
+		"app.uploads.dir=target/test-uploads",
 		// Tests share one client IP
 		"app.auth.rate-limits.login.requests=100000", "app.auth.rate-limits.register.requests=100000",
 		"app.auth.rate-limits.refresh.requests=100000" })

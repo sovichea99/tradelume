@@ -90,7 +90,7 @@ Account:
 | GET | /trades | filters: accountId, status (OPEN/CLOSED), side, from, to; tagId from task 5.3 |
 | POST | /trades | 201 |
 | GET / PUT / DELETE | /trades/{id} | PUT replaces all fields except the account and needs `version`; DELETE is soft (204) |
-| POST / GET / DELETE | /trades/{id}/screenshot | multipart upload on POST, PNG/JPEG/WebP, 5 MB |
+| POST / GET / DELETE | /trades/{id}/screenshot | see below |
 
 Create request (omit `exitPrice` and `closedAt` for an open trade; send both to close it). PUT takes the same fields without `accountId`, plus `version`:
 ```json
@@ -99,7 +99,7 @@ Create request (omit `exitPrice` and `closedAt` for an open trade; send both to 
   "openedAt": "2026-11-30T08:00:00Z", "closedAt": "2026-11-30T09:15:00Z",
   "notes": "London breakout", "emotion": "calm", "rating": 4 }
 ```
-The response adds `id`, `symbol`, `status`, `pnl` (`"54.30"`, in the account's currency), `tradingDate`, `version`, `createdAt`. A `pnl` or `tradingDate` sent by the client is ignored. `tagIds` is added in task 5.3.
+The response adds `id`, `symbol`, `status`, `pnl` (`"54.30"`, in the account's currency), `tradingDate`, `version`, `createdAt`, `hasScreenshot`. A `pnl` or `tradingDate` sent by the client is ignored. `tagIds` is added in task 5.3.
 
 - `lot` 0.01-1000, at most 2 decimals. Prices are above 0, up to 1000000, at most 5 decimals. `fees` is -1000000 to 1000000 (default 0; negative is a credit), at most 5 decimals
 - `openedAt` is from 2000-01-01 on and not in the future (one minute of clock difference is allowed); `closedAt` is not in the future and not before `openedAt`
@@ -108,6 +108,9 @@ The response adds `id`, `symbol`, `status`, `pnl` (`"54.30"`, in the account's c
 - Only PERSONAL accounts take typed trades: a DEMO `accountId` is a validation error
 - Trades of an archived or DEMO account cannot be changed here: PUT and DELETE are 409
 - An outdated `version` is 409
+
+Screenshot: POST is multipart with one part named `file`, a PNG or JPEG up to 5 MB and 20 megapixels, and returns the trade (200). It replaces an earlier one. The server checks the content, not the name, and saves the image again without hidden data such as GPS. GET returns the image, or 404 without one. DELETE is 204, also without one. A screenshot does not change `version`. Deleting a trade deletes its screenshot.
+- Not a readable PNG or JPEG, or too many pixels: 400 `VALIDATION_ERROR` on `file`. Over 5 MB: 413
 
 List: newest `openedAt` first; `size` 1-100 (default 20). Without `accountId`, all active accounts; an archived account is listed when asked for. `from` and `to` are trading dates in 2000-2100. Open trades have no trading date, so `openedAt` is used for them with the same cutoff rule.
 

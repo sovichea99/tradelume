@@ -28,8 +28,11 @@ class TradeController {
 
 	private final TradeService trades;
 
-	TradeController(TradeService trades) {
+	private final ScreenshotService screenshots;
+
+	TradeController(TradeService trades, ScreenshotService screenshots) {
 		this.trades = trades;
+		this.screenshots = screenshots;
 	}
 
 	@GetMapping
@@ -63,7 +66,7 @@ class TradeController {
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@CurrentUserId UUID userId, @PathVariable UUID id) {
-		this.trades.delete(userId, id);
+		this.trades.delete(userId, id).ifPresent(this.screenshots::discard);
 	}
 
 }

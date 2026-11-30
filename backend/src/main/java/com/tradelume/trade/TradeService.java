@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.tradelume.account.Account;
@@ -15,6 +16,7 @@ import com.tradelume.billing.PlanLimitService;
 import com.tradelume.common.error.ApiException;
 import com.tradelume.user.User;
 import com.tradelume.user.UserService;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -69,7 +71,7 @@ public class TradeService {
 	@Transactional(readOnly = true)
 	Trade get(UUID userId, UUID id) {
 		return this.trades.findByIdAndUserIdAndDeletedAtIsNull(id, userId)
-			.orElseThrow(() -> ApiException.notFound("Trade not found."));
+			.orElseThrow(TradeService::unknownTrade);
 	}
 
 	@Transactional
@@ -100,7 +102,8 @@ public class TradeService {
 
 	@Transactional
 	Trade update(UUID userId, UUID id, TradeRequest request) {
-		Trade trade = getChangeable(userId, id);
+		Trade trade = get(userId, id);
+		checkChangeable(userId, trade);
 		if (trade.getVersion() != request.version()) {
 			throw ApiException.conflict("The trade was changed by another request.");
 		}
@@ -108,15 +111,45 @@ public class TradeService {
 		return this.trades.saveAndFlush(trade);
 	}
 
+	/** Returns the key of the screenshot that is no longer needed, if there was one. */
 	@Transactional
-	void delete(UUID userId, UUID id) {
-		Trade trade = getChangeable(userId, id);
+	Optional<String> delete(UUID userId, UUID id) {
+		Trade trade = getAndLock(userId, id);
+		checkChangeable(userId, trade);
+		Optional<String> key = Optional.ofNullable(trade.getScreenshotKey());
 		trade.delete(this.clock.instant());
 		this.trades.saveAndFlush(trade);
+		this.trades.setScreenshotKey(id, userId, null);
+		return key;
 	}
 
-	private Trade getChangeable(UUID userId, UUID id) {
-		Trade trade = get(userId, id);
+	@Transactional(readOnly = true)
+	void checkChangeable(UUID userId, UUID id) {
+		checkChangeable(userId, get(userId, id));
+	}
+
+	/**
+	 * Sets or, with null, removes the screenshot. Returns the key that is no longer needed, if there was
+	 * one. The lock makes sure that of two uploads at once, each earlier key is returned exactly once.
+	 */
+	@Transactional
+	Optional<String> replaceScreenshot(UUID userId, UUID id, @Nullable String key) {
+		Trade trade = getAndLock(userId, id);
+		checkChangeable(userId, trade);
+		Optional<String> old = Optional.ofNullable(trade.getScreenshotKey());
+		this.trades.setScreenshotKey(id, userId, key);
+		return old;
+	}
+
+	private Trade getAndLock(UUID userId, UUID id) {
+		return this.trades.findAndLock(id, userId).orElseThrow(TradeService::unknownTrade);
+	}
+
+	private static ApiException unknownTrade() {
+		return ApiException.notFound("Trade not found.");
+	}
+
+	private void checkChangeable(UUID userId, Trade trade) {
 		Account account = this.accounts.get(userId, trade.getAccountId());
 		if (account.isArchived()) {
 			throw ApiException.conflict("The account of this trade is archived.");
@@ -124,7 +157,6 @@ public class TradeService {
 		if (account.getType() != AccountType.PERSONAL) {
 			throw ApiException.conflict("Trades of a demo account cannot be changed by hand.");
 		}
-		return trade;
 	}
 
 	private void apply(Trade trade, UUID userId, TradeRequest input) {

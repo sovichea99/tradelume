@@ -67,6 +67,10 @@ public class Trade {
 
 	private Short rating;
 
+	// Written only by TradeRepository.setScreenshotKey, so that saving a trade cannot bring back an old key.
+	@Column(insertable = false, updatable = false)
+	private String screenshotKey;
+
 	@Version
 	private long version;
 
@@ -179,6 +183,10 @@ public class Trade {
 
 	public Short getRating() {
 		return this.rating;
+	}
+
+	public String getScreenshotKey() {
+		return this.screenshotKey;
 	}
 
 	public long getVersion() {

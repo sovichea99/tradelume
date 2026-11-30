@@ -7,6 +7,7 @@ import { LoadState } from "@/components/app/load-state";
 import { BackToTrades } from "@/components/trades/back-to-trades";
 import { DeleteTrade } from "@/components/trades/delete-trade";
 import { Pnl } from "@/components/trades/pnl";
+import { Screenshot } from "@/components/trades/screenshot";
 import { TradeForm } from "@/components/trades/trade-form";
 import { Button } from "@/components/ui/button";
 import { ApiError, type Account, type Trade } from "@/lib/api";
@@ -51,9 +52,12 @@ function Editor({ latest, account, timezone, reload }: EditorProps) {
   const [trade, setTrade] = useState(latest);
   if (!account || account.type !== "PERSONAL") {
     return (
-      <p className="panel p-6">
-        {account ? "Trades of a demo account can't be changed by hand." : "The account of this trade is archived, so the trade can't be changed."}
-      </p>
+      <>
+        <p className="panel p-6">
+          {account ? "Trades of a demo account can't be changed by hand." : "The account of this trade is archived, so the trade can't be changed."}
+        </p>
+        {latest.hasScreenshot && <Screenshot trade={latest} readOnly />}
+      </>
     );
   }
   return (
@@ -78,6 +82,7 @@ function Editor({ latest, account, timezone, reload }: EditorProps) {
       <TradeForm key={trade.version} account={account} timezone={timezone} trade={trade} onSaved={setTrade} onConflict={reload}>
         <DeleteTrade trade={trade} />
       </TradeForm>
+      <Screenshot trade={latest} />
     </>
   );
 }
