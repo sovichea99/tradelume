@@ -6,6 +6,7 @@
 
 @theme inline {
   --color-gold: var(--gold);
+  --color-mint: var(--mint);
   --color-glow: var(--glow);
   --color-molten: var(--molten);
   --color-background: var(--background);
@@ -72,6 +73,7 @@
   --border: oklch(0.9 0.06 155 / 14%);
   --input: oklch(0.9 0.06 155 / 22%);
   --ring: oklch(0.78 0.12 86);
+  --mint: oklch(0.74 0.16 160);
   --gold: oklch(0.82 0.13 86);
   --molten: oklch(0.8 0.17 60);
   --glow: oklch(0.5 0.12 157);
@@ -145,7 +147,7 @@
       transform: translateY(1.25rem);
     }
   }
-  /* A bar is poured from the bottom up, then loses its heat. */
+  /* A bar is poured from the bottom up, then cools. */
   @keyframes cast {
     from {
       clip-path: inset(100% 0 0 0);

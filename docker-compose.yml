@@ -1,4 +1,5 @@
 # backend, frontend and nginx services are added in the deployment tasks (docs/TASKS.md).
+# The old project name is kept on purpose: it is part of the database volume name.
 name: gold-tracker
 
 services:

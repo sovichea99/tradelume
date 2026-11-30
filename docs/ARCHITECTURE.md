@@ -15,7 +15,7 @@ Next.js ←── REST /api/v1 ──→ Spring Boot ←── JPA ──→ Pos
 In production Nginx serves everything from one origin: `/` → Next.js, `/api` and `/ws` → Spring Boot.
 In development Next.js rewrites `/api` to the backend, so the auth cookie stays same-origin; the WebSocket connects directly.
 
-## Backend modules (`com.goldtracker`)
+## Backend modules (`com.tradelume`)
 | Module | Responsibility |
 |---|---|
 | auth | Register, login, refresh, JWT |

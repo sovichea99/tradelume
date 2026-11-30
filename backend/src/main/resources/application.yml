@@ -1,6 +1,6 @@
 spring:
   application:
-    name: gold-tracker
+    name: tradelume
   config:
     # Local development only: values come from the root .env (relative to backend/).
     import: "optional:file:../.env[.properties]"

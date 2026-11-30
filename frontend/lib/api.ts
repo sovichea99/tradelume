@@ -1,7 +1,7 @@
 import { getAccessToken, getSession, setSession, type User } from "@/lib/auth/session";
 
 const BASE = "/api/v1";
-const LOCK = "gold-tracker-auth";
+const LOCK = "tradelume-auth";
 
 export type ErrorCode =
   | "VALIDATION_ERROR"

@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { AuthField } from "@/components/auth/auth-field";
-import { CastingMold } from "@/components/auth/casting-mold";
+import { LumeMark } from "@/components/auth/lume-mark";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { api, type LoginInput, type RegisterInput } from "@/lib/api";
@@ -32,7 +32,7 @@ export function LoginForm() {
     <Layout
       title="Log in"
       level={filled(loginSchema, values)}
-      state={login.isPending || login.isSuccess ? "pouring" : login.isError ? "refused" : "filling"}
+      state={login.isPending || login.isSuccess ? "sending" : login.isError ? "refused" : "filling"}
       other={
         <>
           New here? <LinkTo href="/register">Create an account</LinkTo>
@@ -83,7 +83,7 @@ export function RegisterForm() {
     <Layout
       title="Create your account"
       level={filled(registerSchema, values)}
-      state={register.isPending || register.isSuccess ? "pouring" : register.isError ? "refused" : "filling"}
+      state={register.isPending || register.isSuccess ? "sending" : register.isError ? "refused" : "filling"}
       other={
         <>
           Already registered? <LinkTo href="/login">Log in</LinkTo>
@@ -114,7 +114,7 @@ export function RegisterForm() {
 type LayoutProps = {
   title: string;
   level: number;
-  state: React.ComponentProps<typeof CastingMold>["state"];
+  state: React.ComponentProps<typeof LumeMark>["state"];
   other: React.ReactNode;
   children: React.ReactNode;
 };
@@ -128,7 +128,7 @@ function Layout({ title, level, state, other, children }: LayoutProps) {
         <p className="text-sm text-muted-foreground">{other}</p>
       </div>
       <div className="flex justify-center max-lg:hidden">
-        <CastingMold level={level} state={state} />
+        <LumeMark level={level} state={state} />
       </div>
     </div>
   );

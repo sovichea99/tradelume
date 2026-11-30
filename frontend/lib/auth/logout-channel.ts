@@ -1,4 +1,4 @@
-const NAME = "gold-tracker-logout";
+const NAME = "tradelume-logout";
 
 /** Tells the other tabs that this browser logged out. */
 export function announceLogout() {

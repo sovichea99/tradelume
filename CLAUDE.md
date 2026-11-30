@@ -1,6 +1,7 @@
-# Gold Trading Manager
+# Tradelume
 
-Trading journal + live XAU/USD chart. Multi-user ready (SaaS later).
+Trading journal + live chart. Multi-user ready (SaaS later). XAU/USD is the first market; more follow, so keep names and copy market-neutral.
+The folder, database and Compose project are still called `gold-tracker` / `gold_tracker`, to keep existing data.
 
 ## Stack
 - Backend: Spring Boot 4 (latest stable 4.x), Java 21, Maven, PostgreSQL, Flyway, JWT

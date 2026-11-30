@@ -11,8 +11,8 @@ const sans = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Gold Trading Manager",
-  description: "Record gold trades, see daily profit and loss, and control risk next to a live XAU/USD chart.",
+  title: "Tradelume",
+  description: "Record your trades, see daily profit and loss, and control risk next to a live chart.",
 };
 
 export const viewport: Viewport = { themeColor: "#0c2a1d", colorScheme: "dark" };

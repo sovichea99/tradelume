@@ -1,7 +1,7 @@
 # Product Requirements
 
 ## Goal
-Help gold (XAU/USD) traders record trades, see daily profit or loss, control risk and watch the live price in one place. One user first; designed so other users can be added without a rewrite.
+Help traders record trades, see daily profit or loss, control risk and watch the live price in one place. XAU/USD is the first market, with more to follow. One user first; designed so other users can be added without a rewrite.
 
 ## MVP (Weeks 1-5)
 | Area | Features |

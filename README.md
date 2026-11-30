@@ -1,6 +1,6 @@
-# Gold Trading Manager
+# Tradelume
 
-Track gold trades, daily profit/loss and risk, next to a real-time XAU/USD chart.
+Track trades, daily profit/loss and risk, next to a real-time chart. XAU/USD is the first market.
 
 **Status:** in development. Progress is in [docs/TASKS.md](docs/TASKS.md).
 

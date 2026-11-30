@@ -27,7 +27,7 @@ function createScene(): Scene {
   return { candles, clock: CANDLE_MS * 0.7, sinceTick: 0, low: 0, high: 0, random };
 }
 
-/** Candles are poured as molten gold and cool into bars. Rising bars are solid, falling bars are hollow. */
+/** Candles are poured in glowing and then cool. Rising candles are solid, falling candles are hollow. */
 export function CastingChart() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const priceRef = useRef<HTMLSpanElement>(null);
@@ -121,7 +121,7 @@ export function CastingChart() {
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label="Animated example of a gold price chart. Each candle is poured as molten gold and cools into a bar: solid if the price rose, hollow if it fell."
+        aria-label="Animated example of a gold price chart. Each candle is poured in glowing and then cools: solid if the price rose, hollow if it fell."
         className="h-72 w-full touch-pan-y cursor-crosshair sm:h-96"
       />
     </figure>
@@ -211,7 +211,7 @@ function draw(context: CanvasRenderingContext2D, width: number, height: number, 
     drawBar(context, candle, x(index), body, y, heat, colors);
   });
 
-  // The stream that pours the new bar.
+  // The stream that pours the new candle.
   if (scene.clock < POUR_MS) {
     const pour = scene.clock / POUR_MS;
     const target = y(shown[count - 1].close);
@@ -279,14 +279,8 @@ function drawBar(context: CanvasRenderingContext2D, candle: Candle, center: numb
   context.lineTo(center, y(candle.low));
   context.stroke();
 
-  // A bar of bullion is wider at the base.
-  const inset = Math.min(2, height / 4);
   const path = new Path2D();
-  path.moveTo(left + inset, top);
-  path.lineTo(left + width - inset, top);
-  path.lineTo(left + width, top + height);
-  path.lineTo(left, top + height);
-  path.closePath();
+  path.roundRect(left, top, width, height, Math.min(3, height / 2));
 
   if (rising) {
     context.fillStyle = colors.gold;

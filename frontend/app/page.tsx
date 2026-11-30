@@ -32,7 +32,7 @@ export default function Home() {
             </h1>
             <div className="flex max-w-sm flex-col items-start gap-6 motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
               <p className="text-lg text-pretty text-muted-foreground">
-                Record your gold trades, see what each day made or lost, and size the next one before you take it.
+                Record your trades, see what each day made or lost, and size the next one before you take it.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base")}>
@@ -53,7 +53,7 @@ export default function Home() {
         <Feature
           id="pnl"
           title="Profit and loss you can check by hand"
-          text="One lot is 100 ounces. Fees come off the gross and credits are added, with exact decimals all the way."
+          text="This one is XAU/USD, where one lot is 100 ounces. Fees come off the gross and credits are added, with exact decimals all the way."
         >
           <PnlTicket />
         </Feature>

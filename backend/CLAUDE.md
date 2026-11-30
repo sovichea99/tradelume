@@ -1,6 +1,6 @@
 # Backend rules
 
-- Base package `com.goldtracker`. Package by feature: auth, user, account, trade, summary, analytics, risk, price, alert, billing, common
+- Base package `com.tradelume`. Package by feature: auth, user, account, trade, summary, analytics, risk, price, alert, billing, common
 - Controller → Service → Repository; no business logic in controllers
 - Validation with Jakarta annotations on request DTOs; DTOs are Java records
 - Errors via `@RestControllerAdvice`, RFC 9457 `ProblemDetail` JSON (see `docs/API.md`)
