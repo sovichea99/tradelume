@@ -50,7 +50,9 @@ lib/                    api.ts, auth, price socket, formatting
 ## Real-time price
 - `PriceProvider` interface with a `fake` implementation (random walk) for development and tests.
 - Ticks are throttled to about 2-4 broadcasts per second. Reconnect uses exponential backoff.
-- Stale: no tick for 15 s while the market is open. Gold closes on weekends and has a daily break, so silence is not always a fault.
+- Stale: no tick for 15 s while the market is open. Gold closes on weekends and has a daily break, so silence is not always a fault. Hours: Sunday 18:00 to Friday 17:00 New York time, with a break from 17:00 to 18:00. Holidays are not known, so a holiday shows as stale. A fresh price always counts as live, also outside these hours.
+- The age of a price is taken from its own time, so an old quote sent on connecting is not live.
+- A connection that is open but silent for 30 s during market hours is replaced. The wait before reconnecting only starts again at 1 s after a price has arrived.
 - Candles use bid price, bucket start in UTC. History comes from the provider and is cached; the live candle is built from ticks.
 - Multiple backend instances: only one may hold the feed (a separate worker or leader lock), sharing ticks by Redis pub/sub.
 

@@ -26,7 +26,7 @@ class PriceConfigTests {
 	}
 
 	private static PriceProvider create(String name) {
-		return new PriceConfig().priceProvider(new PriceProperties(name,
+		return new PriceConfig().priceProvider(new PriceProperties(name, null,
 				new PriceProperties.Fake(Duration.ofSeconds(1), Duration.ZERO, Duration.ZERO)), Clock.systemUTC());
 	}
 

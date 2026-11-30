@@ -146,13 +146,14 @@ List: newest `openedAt` first; `size` 1-100 (default 20). Without `accountId`, a
 ## Price
 | Method | Path | Notes |
 |---|---|---|
-| GET | /price/latest | latest tick |
+| GET | /price/latest | latest price and its status |
 | GET | /price/candles?tf=5m&limit=500 | tf: 1m, 5m, 15m, 1h, 4h, 1d; limit up to 1000 |
 
 WebSocket (STOMP) endpoint `/ws`, token in the `Authorization` header of `CONNECT`. Subscribe to `/topic/xauusd`:
 ```json
-{ "symbol": "XAUUSD", "bid": "2650.10", "ask": "2650.40", "time": "2026-11-30T08:00:00.250Z", "stale": false }
+{ "symbol": "XAUUSD", "bid": "2650.10", "ask": "2650.40", "time": "2026-11-30T08:00:00.250Z", "status": "LIVE" }
 ```
+`GET /price/latest` returns the same. `status` is LIVE, STALE (no price for 15 s while the market is open) or CLOSED (no price, and the market is closed). `bid`, `ask` and `time` are null until the first price arrives. A message is sent when the price or the status changes, at most 4 a second.
 
 ## Later
 - POST /import/csv (MT4/MT5)

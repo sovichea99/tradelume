@@ -5,7 +5,11 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("app.price")
-record PriceProperties(String provider, Fake fake) {
+record PriceProperties(String provider, Feed feed, Fake fake) {
+
+	record Feed(Duration publishEvery, Duration staleAfter, Duration replaceAfter, Duration reconnectMin,
+			Duration reconnectMax) {
+	}
 
 	record Fake(Duration interval, Duration pauseEvery, Duration pauseFor) {
 	}

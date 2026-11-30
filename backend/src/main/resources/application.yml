@@ -38,6 +38,12 @@ app:
       refresh: { requests: 30, period: 1m }
   price:
     provider: ${PRICE_PROVIDER:fake}
+    feed:
+      publish-every: 250ms
+      stale-after: 15s
+      replace-after: 30s
+      reconnect-min: 1s
+      reconnect-max: 60s
     fake:
       interval: 250ms
       # To try out the stale price warning, e.g. pause-every 1m and pause-for 30s. 0 never pauses.
