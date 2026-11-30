@@ -48,6 +48,13 @@ app:
     socket:
       connections-per-user: 5
       authenticate-within: 10s
+    # Free plan: 50 requests an hour and 1 GB a month. The limits here are a little lower on purpose.
+    tiingo:
+      api-key: ${PRICE_API_KEY:}
+      stream-url: wss://api.tiingo.com/fx
+      rest-url: https://api.tiingo.com
+      requests-per-hour: 40
+      megabytes-per-month: 900
     fake:
       interval: 250ms
       # To try out the stale price warning, e.g. pause-every 1m and pause-for 30s. 0 never pauses.

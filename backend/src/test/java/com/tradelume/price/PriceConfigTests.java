@@ -1,5 +1,6 @@
 package com.tradelume.price;
 
+import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 
@@ -25,8 +26,14 @@ class PriceConfigTests {
 			.withMessageContaining("fake");
 	}
 
+	@Test
+	void tiingoNeedsAKey() {
+		assertThatIllegalStateException().isThrownBy(() -> create("tiingo")).withMessageContaining("PRICE_API_KEY");
+	}
+
 	private static PriceProvider create(String name) {
 		return new PriceConfig().priceProvider(new PriceProperties(name, null, null,
+				new PriceProperties.Tiingo("", URI.create("ws://localhost"), URI.create("http://localhost"), 40, 900),
 				new PriceProperties.Fake(Duration.ofSeconds(1), Duration.ZERO, Duration.ZERO)), Clock.systemUTC());
 	}
 

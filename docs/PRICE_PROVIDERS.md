@@ -23,7 +23,7 @@ Sources disagree: at 16:29:30 UTC Tiingo showed 3627.83 (mid) and gold-api.com 3
 3. Before anyone else uses the live chart or demo trading: a plan whose license allows display. Twelve Data Venture (from $149/month) is sold for that; Tiingo sells redistribution separately.
 
 ## Still to verify
-- Tiingo: the WebSocket and candles with a free token, whether 1 GB lasts a month, and whether saving a demo trade's fill price counts as storing data.
+- Tiingo: the WebSocket and candles with a free token, whether candles are bid or mid prices, whether 1 GB lasts a month, and whether saving a demo trade's fill price counts as storing data.
 
 ## Sources
 - OANDA: https://developer.oanda.com/rest-live-v20/introduction/, /pricing-ep/, /development-guide/, /instrument-df/
