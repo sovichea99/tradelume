@@ -20,8 +20,8 @@ import { queryKeys } from "@/lib/queries";
 import { createAccountSchema, DEMO_BALANCE, LEVERAGES, type CreateAccountForm as Values } from "@/lib/settings/schemas";
 
 const TYPES = [
-  { value: "DEMO", title: "Demo", text: "Practice with virtual money. No real trades." },
   { value: "PERSONAL", title: "Personal", text: "Track trades you made elsewhere, typed in by hand." },
+  { value: "DEMO", title: "Demo", text: "Virtual money. Practice trading comes later." },
 ];
 const CURRENCIES = [
   { value: "USD", title: "Dollar", text: "Balance and profit in US dollars." },
@@ -30,7 +30,7 @@ const CURRENCIES = [
 
 type Props = { type?: AccountType; onCreated?: () => void; onCancel?: () => void };
 
-export function CreateAccountForm({ type: initialType = "DEMO", onCreated, onCancel }: Props) {
+export function CreateAccountForm({ type: initialType = "PERSONAL", onCreated, onCancel }: Props) {
   const id = useId();
   const queryClient = useQueryClient();
   const form = useForm<Values>({
