@@ -1,0 +1,56 @@
+# Product Requirements
+
+## Goal
+Help gold (XAU/USD) traders record trades, see daily profit or loss, control risk and watch the live price in one place. One user first; designed so other users can be added without a rewrite.
+
+## MVP (Weeks 1-5)
+| Area | Features |
+|---|---|
+| Auth | Register, login, refresh, logout |
+| Account | One trading account per user in the UI (the schema supports many): name, broker, start balance |
+| Trades | Create, edit, close, delete. Buy/sell, lot, entry, exit, SL, TP, fees, notes, screenshot |
+| Live chart | Candlesticks, 1m/5m/15m/1h/4h/1D, current bid/ask, stale-price indicator |
+| Daily P/L | Calendar with green/red days, daily total, monthly total |
+| Dashboard | Equity curve, win rate, profit factor, average win/loss, max drawdown, best/worst day |
+| Risk | Lot size calculator, daily loss limit, max trades per day, warning banner |
+| Journal | Setup tags, mistake tags, emotion note, rating 1-5 |
+| Analytics | P/L by session, weekday, hour and setup |
+| Settings | Timezone, day cutoff time, risk limits |
+
+## Later
+- Goals: daily/monthly profit target with progress bar
+- Alerts: price and daily loss limit
+- MT4/MT5 CSV import, report export
+- Entry/exit markers on the chart
+- Multiple accounts in the UI (demo/live, different brokers)
+- Email verification, password reset, Google login
+- Free/Pro plans with Stripe, admin panel, public performance page
+- More symbols (EUR/USD, BTC)
+
+## Out of scope
+- Placing orders or connecting to a broker to trade
+- Trading signals or financial advice
+- Native mobile apps
+- For the MVP: partial closes, non-USD accounts
+
+## Acceptance criteria
+- A user can never read or change another user's data.
+- Saving a closed trade updates the calendar and dashboard immediately.
+- P/L matches a manual calculation to the cent.
+- A day is assigned using the user's timezone and cutoff.
+- Opening more browser tabs does not open more provider connections.
+- When the feed stops, the UI shows that the price is stale.
+- Risk warnings inform the user; they do not block logging a trade that already happened.
+
+## Plans (build limit checks early, payments later)
+| | Free | Pro |
+|---|---|---|
+| Trades per month | 50 | Unlimited |
+| History | 3 months | Unlimited |
+| Analytics and import | Basic | Full |
+
+The numbers are placeholders, kept in configuration.
+
+## Open decisions
+1. **Price provider:** compare Twelve Data, Finnhub, Polygon and OANDA for XAU/USD coverage, streaming, bid/ask and limits. Until chosen, use the fake provider.
+2. **Redistribution license:** check that the provider allows showing its prices to other users before launching publicly. Many free tiers do not.

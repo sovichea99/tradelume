@@ -1,0 +1,107 @@
+# API contract
+
+Base path `/api/v1`. JSON. All endpoints need `Authorization: Bearer <token>` unless marked public.
+
+## Conventions
+- Decimals are strings (`"2650.50"`); timestamps are ISO-8601 UTC; ids are UUIDs
+- Lists: `?page=0&size=20` → `{ "items": [], "page": 0, "size": 20, "total": 0 }`
+- `accountId` is optional on summary, analytics and risk status; the default is all active accounts
+- `from` and `to` are trading dates, both inclusive
+- Errors are `application/problem+json`:
+```json
+{ "type": "about:blank", "title": "Validation failed", "status": 400,
+  "code": "VALIDATION_ERROR", "errors": [{ "field": "lot", "message": "must be greater than 0" }] }
+```
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input |
+| 401 | Missing or expired token |
+| 403 | Plan limit reached (`PLAN_LIMIT_REACHED`) |
+| 404 | Not found, or belongs to another user |
+| 409 | Duplicate, or stale `version` |
+| 429 | Rate limited |
+
+## Auth (public)
+| Method | Path | Body | Result |
+|---|---|---|---|
+| POST | /auth/register | email, password, displayName | 201 access token + cookie |
+| POST | /auth/login | email, password | 200 access token + cookie |
+| POST | /auth/refresh | refresh cookie | 200 access token + new cookie |
+| POST | /auth/logout | refresh cookie | 204, cookie cleared |
+
+```json
+{ "accessToken": "eyJ...", "expiresIn": 900, "user": { "id": "...", "email": "a@example.com", "displayName": "A" } }
+```
+
+## User, accounts, tags
+| Method | Path | Notes |
+|---|---|---|
+| GET / PUT | /me | displayName, timezone, dayCutoff, dailyLossLimit, maxTradesPerDay |
+| GET / POST | /accounts | |
+| PUT / DELETE | /accounts/{id} | DELETE archives |
+| GET / POST | /tags | type SETUP or MISTAKE |
+| PUT / DELETE | /tags/{id} | |
+
+## Trades
+| Method | Path | Notes |
+|---|---|---|
+| GET | /trades | filters: accountId, status (OPEN/CLOSED), side, tagId, from, to |
+| POST | /trades | 201 |
+| GET / PUT / DELETE | /trades/{id} | PUT needs `version`; DELETE is soft (204) |
+| POST / GET / DELETE | /trades/{id}/screenshot | multipart upload on POST, PNG/JPEG/WebP, 5 MB |
+
+Open trades have no trading date, so `from`/`to` filter them by `openedAt` with the same cutoff rule.
+
+Create request (omit `exitPrice` and `closedAt` for an open trade; send both to close it):
+```json
+{ "accountId": "...", "side": "BUY", "lot": "0.10", "entryPrice": "2650.00", "exitPrice": "2655.50",
+  "stopLoss": "2645.00", "takeProfit": "2660.00", "fees": "0.70",
+  "openedAt": "2026-11-30T08:00:00Z", "closedAt": "2026-11-30T09:15:00Z",
+  "notes": "London breakout", "emotion": "calm", "rating": 4, "tagIds": [] }
+```
+The response adds `id`, `symbol`, `status`, `pnl` (`"54.30"`), `tradingDate`, `version`. A `pnl` sent by the client is ignored.
+
+## Summary
+| Method | Path | Result |
+|---|---|---|
+| GET | /summary/daily?month=2026-11&accountId= | days + month total |
+
+```json
+{ "month": "2026-11", "total": "54.30",
+  "days": [{ "date": "2026-11-30", "pnl": "54.30", "tradeCount": 1, "wins": 1, "losses": 0 }] }
+```
+
+## Analytics
+| Method | Path | Result |
+|---|---|---|
+| GET | /analytics/overview?accountId=&from=&to= | totals, winRate, profitFactor, avgWin, avgLoss, maxDrawdown, bestDay, worstDay |
+| GET | /analytics/equity-curve?accountId=&from=&to= | `[{ "time", "equity" }]` |
+| GET | /analytics/breakdown?by=session&accountId=&from=&to= | by = session, weekday, hour, setup |
+
+`winRate` and `profitFactor` are null when undefined. A trade with several setup tags counts in each one.
+
+## Risk
+| Method | Path | Notes |
+|---|---|---|
+| POST | /risk/lot-size | accountBalance, riskPercent, entryPrice, stopLoss |
+| GET | /risk/status?accountId= | today's loss and trade count against the limits |
+
+```json
+{ "lot": "0.20", "riskAmount": "100.00", "actualRisk": "100.00", "warning": null }
+```
+
+## Price
+| Method | Path | Notes |
+|---|---|---|
+| GET | /price/latest | latest tick |
+| GET | /price/candles?tf=5m&limit=500 | tf: 1m, 5m, 15m, 1h, 4h, 1d; limit up to 1000 |
+
+WebSocket (STOMP) endpoint `/ws`, token in the `Authorization` header of `CONNECT`. Subscribe to `/topic/xauusd`:
+```json
+{ "symbol": "XAUUSD", "bid": "2650.10", "ask": "2650.40", "time": "2026-11-30T08:00:00.250Z", "stale": false }
+```
+
+## Later
+- POST /import/csv (MT4/MT5)
+- /alerts CRUD, delivered on `/user/queue/alerts`
+- /billing, /admin

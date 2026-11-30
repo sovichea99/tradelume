@@ -1,0 +1,57 @@
+# Tasks
+
+One item per session. Tick it when tests pass.
+
+## Week 1: Setup and auth
+- [ ] 1.1 `git init`, first commit, create `.env`, start Postgres
+- [ ] 1.2 Generate the backend (Boot latest stable 4.x, Java 21, Maven, `com.goldtracker`) into `backend/`, keeping `backend/CLAUDE.md`. Load the root `.env` with `spring.config.import=optional:file:../.env[.properties]`
+- [ ] 1.3 Generate the frontend. `create-next-app` refuses a non-empty folder, so generate it in a temp folder and copy it into `frontend/`, keeping `frontend/CLAUDE.md`. Add shadcn/ui and a `typecheck` script (`tsc --noEmit`)
+- [ ] 1.4 Flyway `V1__init.sql` from DATABASE.md + Testcontainers base test
+- [ ] 1.5 Error handling, Clock bean, JSON decimals as strings, API versioning, Swagger (confirm springdoc supports this Boot version)
+- [ ] 1.6 Backend auth: register, login, refresh rotation, logout, rate limit + tests
+- [ ] 1.7 Frontend: API client, login/register, protected layout, `/api` rewrite
+- [ ] 1.8 GitHub Actions: backend tests, frontend lint + typecheck + build
+
+## Week 2: Trades
+- [ ] 2.1 User settings and accounts (API + UI)
+- [ ] 2.2 P/L calculator + unit tests (buy, sell, fees, credits, rounding)
+- [ ] 2.3 Trading-date calculator + unit tests (cutoff, DST, timezones)
+- [ ] 2.4 Trade CRUD API + user isolation tests
+- [ ] 2.5 `PlanLimitService` with configurable limits
+- [ ] 2.6 Trade list, filters and form UI
+- [ ] 2.7 Screenshot upload
+
+## Week 3: Live chart
+- [ ] 3.1 Choose the price provider (PRD open decisions)
+- [ ] 3.2 `PriceProvider` interface + fake provider
+- [ ] 3.3 Feed service: reconnect, throttle, stale detection
+- [ ] 3.4 STOMP broadcast with JWT on CONNECT
+- [ ] 3.5 Candle history endpoint + live candle builder
+- [ ] 3.6 Chart UI with timeframes, bid/ask and stale state
+- [ ] 3.7 Real provider client
+
+## Week 4: Daily P/L and dashboard
+- [ ] 4.1 Daily summary recompute in the trade transaction + concurrency test
+- [ ] 4.2 Rebuild when timezone or cutoff changes
+- [ ] 4.3 Summary API + calendar UI
+- [ ] 4.4 Analytics overview and equity curve API + tests
+- [ ] 4.5 Dashboard UI
+
+## Week 5: Risk, journal, analytics
+- [ ] 5.1 Lot size calculator (API + UI)
+- [ ] 5.2 Daily loss limit, max trades per day, warning banner
+- [ ] 5.3 Tags, emotion and rating
+- [ ] 5.4 Breakdown analytics (session, weekday, hour, setup)
+
+## Deployment
+- [ ] 6.1 Backend (temurin 21 JRE, layered jar) and frontend Dockerfiles
+- [ ] 6.2 Compose services for backend, frontend and Nginx (WebSocket upgrade, TLS)
+- [ ] 6.3 Database backups and a tested restore
+- [ ] 6.4 Health checks, structured logs
+
+## Later
+- [ ] Goals, alerts, CSV import, report export, chart markers
+- [ ] Multiple accounts UI
+- [ ] Email verification, password reset, Google login
+- [ ] Redis, multiple backend instances
+- [ ] Stripe plans, admin panel, public profile (check the price data license first)
