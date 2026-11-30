@@ -57,7 +57,8 @@ Help traders record trades, see daily profit or loss, control risk and watch the
 | | Free | Pro |
 |---|---|---|
 | Trades per month | 50 | Unlimited |
-| History | 3 months | Unlimited |
+| Personal accounts | 3 | 20 |
+| History | 3 months (not built yet) | Unlimited |
 | Analytics and import | Basic | Full |
 
 The numbers are placeholders, kept in configuration.

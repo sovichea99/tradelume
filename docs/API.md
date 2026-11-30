@@ -49,6 +49,7 @@ In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in
 | Method | Path | Notes |
 |---|---|---|
 | GET / PUT | /me | profile and settings; PUT replaces all of them |
+| GET | /me/usage | plan limits and how much is used |
 | GET / POST | /accounts | GET lists active accounts, oldest first, as a plain array; POST 201 |
 | PUT / DELETE | /accounts/{id} | PUT replaces all fields; DELETE archives (204). An archived account is 404 |
 | GET / POST | /tags | type SETUP or MISTAKE |
@@ -61,6 +62,14 @@ In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in
 ```
 - `displayName` 1-100 characters; `timezone` is an IANA region such as `Asia/Phnom_Penh`, not an offset; `dayCutoff` is `HH:mm`
 - `dailyLossLimit` is null for no limit, otherwise greater than 0; `maxTradesPerDay` is null or 1-1000
+
+`/me/usage` (a `limit` of null means unlimited):
+```json
+{ "plan": "FREE", "tradesThisMonth": { "used": 12, "limit": 50 }, "personalAccounts": { "used": 1, "limit": 3 } }
+```
+- Trades count by the calendar month in the user's timezone in which they were added, also when deleted later. Demo trades do not count
+- Personal accounts count while they are active. Demo accounts do not count
+- Going over a limit is 403 `PLAN_LIMIT_REACHED`. Editing, closing and reopening a trade is always allowed
 
 Account:
 ```json

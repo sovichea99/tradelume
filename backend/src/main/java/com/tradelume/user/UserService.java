@@ -10,6 +10,7 @@ import com.tradelume.common.error.ErrorCode;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -47,9 +48,16 @@ public class UserService {
 	/** An access token can outlive its user for a few minutes, so a missing user is not authenticated. */
 	@Transactional(readOnly = true)
 	public User get(UUID id) {
-		return this.users.findById(id)
-			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHORIZED,
-					"Authentication is required."));
+		return this.users.findById(id).orElseThrow(UserService::unknownUser);
+	}
+
+	/**
+	 * Also locks the user until the end of the transaction, so that requests of one user that count
+	 * something before adding to it run one after the other.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public User getAndLock(UUID id) {
+		return this.users.findAndLockById(id).orElseThrow(UserService::unknownUser);
 	}
 
 	@Transactional
@@ -63,6 +71,10 @@ public class UserService {
 	@Transactional(readOnly = true)
 	public Optional<User> findById(UUID id) {
 		return this.users.findById(id);
+	}
+
+	private static ApiException unknownUser() {
+		return new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHORIZED, "Authentication is required.");
 	}
 
 }

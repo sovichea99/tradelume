@@ -11,6 +11,7 @@ import java.util.UUID;
 import com.tradelume.account.Account;
 import com.tradelume.account.AccountService;
 import com.tradelume.account.AccountType;
+import com.tradelume.billing.PlanLimitService;
 import com.tradelume.common.error.ApiException;
 import com.tradelume.user.User;
 import com.tradelume.user.UserService;
@@ -37,12 +38,16 @@ public class TradeService {
 
 	private final UserService users;
 
+	private final PlanLimitService planLimits;
+
 	private final Clock clock;
 
-	TradeService(TradeRepository trades, AccountService accounts, UserService users, Clock clock) {
+	TradeService(TradeRepository trades, AccountService accounts, UserService users,
+			PlanLimitService planLimits, Clock clock) {
 		this.trades = trades;
 		this.accounts = accounts;
 		this.users = users;
+		this.planLimits = planLimits;
 		this.clock = clock;
 	}
 
@@ -69,13 +74,28 @@ public class TradeService {
 
 	@Transactional
 	Trade create(UUID userId, TradeRequest request) {
+		User user = this.users.getAndLock(userId);
 		Account account = this.accounts.getActive(userId, request.accountId());
 		if (account.getType() != AccountType.PERSONAL) {
 			throw ApiException.invalid("accountId", "must be a personal account");
 		}
 		Trade trade = new Trade(userId, account.getId(), this.clock.instant());
 		apply(trade, userId, request);
+		this.planLimits.checkTradesThisMonth(user.getPlan(), countAddedThisMonth(user));
 		return this.trades.saveAndFlush(trade);
+	}
+
+	/** Personal trades the user added this month, including deleted ones, so that deleting frees nothing. */
+	@Transactional(readOnly = true)
+	public long countAddedThisMonth(User user) {
+		Instant start = this.clock.instant()
+			.atZone(ZoneId.of(user.getTimezone()))
+			.toLocalDate()
+			.withDayOfMonth(1)
+			.atStartOfDay(ZoneId.of(user.getTimezone()))
+			.toInstant();
+		return this.trades.countByUserIdAndAccountIdInAndCreatedAtGreaterThanEqual(user.getId(),
+				this.accounts.personalIds(user.getId()), start);
 	}
 
 	@Transactional

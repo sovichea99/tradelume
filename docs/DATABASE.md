@@ -135,6 +135,9 @@ CREATE TABLE daily_summaries (
 - `ux_accounts_active_demo`: one active DEMO account per user and currency
 - Demo balance limits are rules of the application, not of the database
 
+## V3__trades_created_index.sql
+- `ix_trades_user_created`: counts the trades a user added this month, including deleted ones
+
 ## Later migrations
 - `alerts` (user_id, type, threshold, triggered_at, active)
 - `subscriptions` (user_id, Stripe ids, status, period end)

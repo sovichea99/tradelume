@@ -7,6 +7,8 @@ import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -28,7 +30,8 @@ public class User {
 
 	private String displayName;
 
-	private String plan = "FREE";
+	@Enumerated(EnumType.STRING)
+	private Plan plan = Plan.FREE;
 
 	private String timezone = "UTC";
 
@@ -82,7 +85,7 @@ public class User {
 		return this.displayName;
 	}
 
-	public String getPlan() {
+	public Plan getPlan() {
 		return this.plan;
 	}
 

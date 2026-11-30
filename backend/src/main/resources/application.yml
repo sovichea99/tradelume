@@ -25,6 +25,14 @@ app:
       login: { requests: 10, period: 1m }
       register: { requests: 5, period: 1h }
       refresh: { requests: 30, period: 1m }
+  # Leave a limit empty for unlimited.
+  plans:
+    free:
+      trades-per-month: 50
+      personal-accounts: 3
+    pro:
+      trades-per-month:
+      personal-accounts: 20
 
 # Off unless the dev profile turns it on, so production can never expose it by accident.
 springdoc:

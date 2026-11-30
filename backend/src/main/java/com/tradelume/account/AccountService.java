@@ -5,7 +5,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.tradelume.billing.PlanLimitService;
 import com.tradelume.common.error.ApiException;
+import com.tradelume.user.User;
 import com.tradelume.user.UserService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -20,11 +22,14 @@ public class AccountService {
 
 	private final UserService users;
 
+	private final PlanLimitService planLimits;
+
 	private final Clock clock;
 
-	AccountService(AccountRepository accounts, UserService users, Clock clock) {
+	AccountService(AccountRepository accounts, UserService users, PlanLimitService planLimits, Clock clock) {
 		this.accounts = accounts;
 		this.users = users;
+		this.planLimits = planLimits;
 		this.clock = clock;
 	}
 
@@ -47,14 +52,28 @@ public class AccountService {
 			.orElseThrow(() -> ApiException.notFound("Account not found."));
 	}
 
+	@Transactional(readOnly = true)
+	public long countActivePersonal(UUID userId) {
+		return this.accounts.countByUserIdAndTypeAndArchivedAtIsNull(userId, AccountType.PERSONAL);
+	}
+
+	/** Includes archived accounts. */
+	@Transactional(readOnly = true)
+	public List<UUID> personalIds(UUID userId) {
+		return this.accounts.findIds(userId, AccountType.PERSONAL);
+	}
+
 	@Transactional
 	Account create(UUID userId, CreateAccountRequest request) {
-		this.users.get(userId);
+		User user = this.users.getAndLock(userId);
 		if (request.type() == AccountType.DEMO) {
 			DemoRules.check(request);
 		}
 		else if (request.leverage() != null) {
 			throw ApiException.invalid("leverage", "must be empty for a personal account");
+		}
+		if (request.type() == AccountType.PERSONAL) {
+			this.planLimits.checkPersonalAccounts(user.getPlan(), countActivePersonal(userId));
 		}
 		Instant now = this.clock.instant();
 		Account account = new Account(userId, request.type(), request.currency(), request.leverage(), now);

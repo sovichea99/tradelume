@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import com.tradelume.common.Decimals;
 
-record SettingsResponse(UUID id, String email, String displayName, String plan, String timezone, String dayCutoff,
+record SettingsResponse(UUID id, String email, String displayName, Plan plan, String timezone, String dayCutoff,
 		BigDecimal dailyLossLimit, Integer maxTradesPerDay) {
 
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");

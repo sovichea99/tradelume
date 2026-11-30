@@ -35,6 +35,10 @@ public class ApiException extends RuntimeException {
 		return new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, message);
 	}
 
+	public static ApiException planLimit(String message) {
+		return new ApiException(HttpStatus.FORBIDDEN, ErrorCode.PLAN_LIMIT_REACHED, message);
+	}
+
 	public static ApiException conflict(String message) {
 		return new ApiException(HttpStatus.CONFLICT, ErrorCode.CONFLICT, message);
 	}
