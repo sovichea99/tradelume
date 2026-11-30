@@ -34,7 +34,7 @@ One item per session. Tick it when tests pass.
 - [x] 4.1 Daily summary recompute in the trade transaction + concurrency test
 - [x] 4.2 Rebuild when timezone or cutoff changes
 - [x] 4.3 Summary API + calendar UI
-- [ ] 4.4 Analytics overview and equity curve API + tests
+- [x] 4.4 Analytics overview and equity curve API + tests
 - [ ] 4.5 Dashboard UI
 
 ## Week 5: Risk, journal, analytics

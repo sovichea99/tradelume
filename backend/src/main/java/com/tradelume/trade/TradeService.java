@@ -1,5 +1,6 @@
 package com.tradelume.trade;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,6 +16,7 @@ import com.tradelume.account.Account;
 import com.tradelume.account.AccountService;
 import com.tradelume.account.AccountType;
 import com.tradelume.billing.PlanLimitService;
+import com.tradelume.common.DateRange;
 import com.tradelume.common.error.ApiException;
 import com.tradelume.summary.SummaryService;
 import com.tradelume.user.User;
@@ -32,10 +34,6 @@ public class TradeService {
 	private static final Instant EARLIEST = Instant.parse("2000-01-01T00:00:00Z");
 
 	private static final Duration CLOCK_DIFFERENCE = Duration.ofMinutes(1);
-
-	private static final int MIN_YEAR = 2000;
-
-	private static final int MAX_YEAR = 2100;
 
 	private final TradeRepository trades;
 
@@ -61,7 +59,7 @@ public class TradeService {
 
 	@Transactional(readOnly = true)
 	Page<Trade> list(UUID userId, TradeFilter filter, int page, int size) {
-		checkDates(filter);
+		DateRange.check(filter.from(), filter.to());
 		User user = this.users.get(userId);
 		PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Order.desc("openedAt"), Sort.Order.desc("id")));
 		List<UUID> accountIds = (filter.accountId() != null)
@@ -72,6 +70,18 @@ public class TradeService {
 		}
 		return this.trades.findAll(TradeSpecifications.visible(userId, accountIds, filter,
 				ZoneId.of(user.getTimezone()), user.getDayCutoff()), pageRequest);
+	}
+
+	/** Closed trades in the order they closed. The caller has checked whose account it is. */
+	@Transactional(readOnly = true)
+	public List<ClosedTrade> closed(UUID userId, UUID accountId, DateRange range) {
+		return this.trades.closed(userId, accountId, range.fromOrFirst(), range.toOrLast());
+	}
+
+	/** The P/L of everything before the range. */
+	@Transactional(readOnly = true)
+	public BigDecimal pnlBefore(UUID userId, UUID accountId, DateRange range) {
+		return (range.from() == null) ? BigDecimal.ZERO : this.trades.pnlBefore(userId, accountId, range.from());
 	}
 
 	@Transactional(readOnly = true)
@@ -221,20 +231,6 @@ public class TradeService {
 		}
 		if (input.closedAt() != null && input.closedAt().isBefore(input.openedAt())) {
 			throw ApiException.invalid("closedAt", "must not be before the trade was opened");
-		}
-	}
-
-	private static void checkDates(TradeFilter filter) {
-		checkYear("from", filter.from());
-		checkYear("to", filter.to());
-		if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
-			throw ApiException.invalid("to", "must not be before from");
-		}
-	}
-
-	private static void checkYear(String field, LocalDate date) {
-		if (date != null && (date.getYear() < MIN_YEAR || date.getYear() > MAX_YEAR)) {
-			throw ApiException.invalid(field, "must be between 2000 and 2100");
 		}
 	}
 

@@ -1,5 +1,6 @@
 package com.tradelume.trade;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
@@ -38,6 +39,18 @@ interface TradeRepository extends Repository<Trade, UUID>, JpaSpecificationExecu
 			where t.userId = :userId and t.tradingDate is not null and t.deletedAt is null
 			group by t.accountId, t.tradingDate""")
 	List<AccountDay> totals(UUID userId);
+
+	@Query("""
+			select new com.tradelume.trade.ClosedTrade(t.closedAt, t.tradingDate, t.pnl) from Trade t
+			where t.userId = :userId and t.accountId = :accountId and t.deletedAt is null
+				and t.tradingDate between :from and :to
+			order by t.closedAt, t.id""")
+	List<ClosedTrade> closed(UUID userId, UUID accountId, LocalDate from, LocalDate to);
+
+	@Query("""
+			select coalesce(sum(t.pnl), 0) from Trade t
+			where t.userId = :userId and t.accountId = :accountId and t.deletedAt is null and t.tradingDate < :date""")
+	BigDecimal pnlBefore(UUID userId, UUID accountId, LocalDate date);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select t from Trade t where t.id = :id and t.userId = :userId and t.deletedAt is null")

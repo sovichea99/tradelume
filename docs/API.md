@@ -5,7 +5,7 @@ Base path `/api/v1`. JSON. All endpoints need `Authorization: Bearer <token>` un
 ## Conventions
 - Decimals are strings (`"2650.50"`); timestamps are ISO-8601 UTC; ids are UUIDs
 - Lists: `?page=0&size=20` → `{ "items": [], "page": 0, "size": 20, "total": 0 }`
-- `accountId` is required on summary; on analytics and risk status it is optional and the default is all active accounts
+- `accountId` is required on summary and analytics; on risk status it is optional and the default is all active accounts
 - `from` and `to` are trading dates, both inclusive
 - Errors are `application/problem+json`:
 ```json
@@ -132,11 +132,29 @@ List: newest `openedAt` first; `size` 1-100 (default 20). Without `accountId`, a
 ## Analytics
 | Method | Path | Result |
 |---|---|---|
-| GET | /analytics/overview?accountId=&from=&to= | totals, winRate, profitFactor, avgWin, avgLoss, maxDrawdown, bestDay, worstDay |
-| GET | /analytics/equity-curve?accountId=&from=&to= | `[{ "time", "equity" }]` |
-| GET | /analytics/breakdown?by=session&accountId=&from=&to= | by = session, weekday, hour, setup |
+| GET | /analytics/overview?accountId=&from=&to= | statistics of the closed trades |
+| GET | /analytics/equity-curve?accountId=&from=&to= | the balance after each closed trade |
+| GET | /analytics/breakdown?by=session&accountId=&from=&to= | by = session, weekday, hour, setup (task 5.4) |
 
-`winRate` and `profitFactor` are null when undefined. A trade with several setup tags counts in each one.
+`accountId` is required; `from` and `to` are optional trading dates, both inclusive. Amounts are in the account's currency.
+```json
+{ "accountId": "...", "currency": "USD", "startBalance": "1000.00", "endBalance": "1054.30", "totalPnl": "54.30",
+  "tradeCount": 3, "wins": 2, "losses": 1, "breakEven": 0, "winRate": "66.67", "profitFactor": "2.29",
+  "avgWin": "48.20", "avgLoss": "-42.10", "maxDrawdown": { "amount": "42.10", "percent": "4.04" },
+  "bestDay": { "date": "2026-11-30", "pnl": "54.30" }, "worstDay": { "date": "2026-11-27", "pnl": "-12.00" } }
+```
+- `startBalance` is the balance before the first trade of the range: the account's starting balance plus all earlier trades
+- `winRate` is a percentage, null without wins and losses. `profitFactor` is null without losses. `avgWin`, `avgLoss`, `bestDay` and `worstDay` are null when there is nothing to show. `avgLoss` is negative
+- `maxDrawdown` is the largest fall in money from an earlier peak of the range, starting at `startBalance`. `percent` is of that peak, null if the peak is not above 0. It can be over 100
+- Rounded half up: percentages and profit factor to 2 decimals, averages to 5
+
+```json
+{ "accountId": "...", "currency": "USD", "startBalance": "1000.00",
+  "points": [{ "time": "2026-11-30T09:15:00Z", "equity": "1054.30" }] }
+```
+At most 1000 points. With more trades, highs and lows are kept so that the shape stays right. Statistics always use every trade.
+
+In `breakdown`, a trade with several setup tags counts in each one.
 
 ## Risk
 | Method | Path | Notes |
