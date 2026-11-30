@@ -36,6 +36,13 @@ app:
       login: { requests: 10, period: 1m }
       register: { requests: 5, period: 1h }
       refresh: { requests: 30, period: 1m }
+  price:
+    provider: ${PRICE_PROVIDER:fake}
+    fake:
+      interval: 250ms
+      # To try out the stale price warning, e.g. pause-every 1m and pause-for 30s. 0 never pauses.
+      pause-every: ${FAKE_PRICE_PAUSE_EVERY:0s}
+      pause-for: ${FAKE_PRICE_PAUSE_FOR:0s}
   # Leave a limit empty for unlimited.
   plans:
     free:
