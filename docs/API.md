@@ -167,21 +167,23 @@ Lot size: `POST /risk/lot-size` returns 200. It stores nothing.
 { "accountBalance": "10000", "riskPercent": "1", "entryPrice": "2650.00", "stopLoss": "2645.00" }
 ```
 ```json
-{ "lot": "0.20", "riskAmount": "100.00", "actualRisk": "100.00", "warning": null }
+{ "lot": "0.20", "riskAmount": "100.00", "actualRisk": "100.00", "warnings": [] }
 ```
 - `accountBalance` is above 0, up to 1000000000, at most 5 decimals. `riskPercent` is above 0, up to 100, at most 2 decimals. `entryPrice` and `stopLoss` follow the trade price rules. A `stopLoss` equal to `entryPrice` is a validation error on `stopLoss`
 - There is no `accountId`: the formula is the same for dollar and cent accounts. A balance in cents gives cent lots and amounts in cents
 - `riskAmount` = balance × riskPercent / 100, the most the user wants to lose. `lot` = riskAmount / (|entry - stopLoss| × 100), rounded down to 0.01. `actualRisk` = lot × |entry - stopLoss| × 100, what that lot loses at the stop; it is never above `riskAmount`. `riskAmount` and `actualRisk` are rounded half up to 2 decimals
-- `warning` is null, `BELOW_MIN_LOT` (the lot is under 0.01: `lot` and `actualRisk` are `"0.00"`) or `ABOVE_MAX_LOT` (the lot is over 1000: `lot` is `"1000.00"` and `actualRisk` uses it)
+- `warnings` is a list of codes, empty when there is nothing to warn about, in this order: `BELOW_MIN_LOT` (the lot is under 0.01: `lot` and `actualRisk` are `"0.00"`), `ABOVE_MAX_LOT` (the lot is over 1000: `lot` is `"1000.00"` and `actualRisk` uses it), `HIGH_RISK` (`riskPercent` is above 2; exactly 2 is not). Warnings inform; the result is still returned
 - No plan limit applies
 
-| accountBalance | riskPercent | entry / stopLoss | lot | riskAmount | actualRisk | warning |
+| accountBalance | riskPercent | entry / stopLoss | lot | riskAmount | actualRisk | warnings |
 |---|---|---|---|---|---|---|
-| 10000 | 1 | 2650.00 / 2645.00 | 0.20 | 100.00 | 100.00 | null |
-| 1000 | 1 | 2650.00 / 2647.00 | 0.03 | 10.00 | 9.00 | null |
-| 1000 | 1 | 2650.00 / 2653.00 | 0.03 | 10.00 | 9.00 | null |
-| 100 | 1 | 2650.00 / 2645.00 | 0.00 | 1.00 | 0.00 | BELOW_MIN_LOT |
-| 1000000000 | 100 | 2650.00 / 2649.99 | 1000.00 | 1000000000.00 | 1000.00 | ABOVE_MAX_LOT |
+| 10000 | 1 | 2650.00 / 2645.00 | 0.20 | 100.00 | 100.00 | [] |
+| 1000 | 1 | 2650.00 / 2647.00 | 0.03 | 10.00 | 9.00 | [] |
+| 1000 | 1 | 2650.00 / 2653.00 | 0.03 | 10.00 | 9.00 | [] |
+| 1000 | 2 | 2650.00 / 2645.00 | 0.04 | 20.00 | 20.00 | [] |
+| 1000 | 3 | 2650.00 / 2645.00 | 0.06 | 30.00 | 30.00 | [HIGH_RISK] |
+| 100 | 1 | 2650.00 / 2645.00 | 0.00 | 1.00 | 0.00 | [BELOW_MIN_LOT] |
+| 1000000000 | 100 | 2650.00 / 2649.99 | 1000.00 | 1000000000.00 | 1000.00 | [ABOVE_MAX_LOT, HIGH_RISK] |
 
 The status response is defined in task 5.2.
 
