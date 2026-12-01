@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, type LucideIcon } from "lucide-react";
 import { useId, useRef, type Ref } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -15,14 +15,16 @@ type Props = {
   buttonRef?: Ref<HTMLButtonElement>;
   text: string | null;
   placeholder: string;
+  icon?: LucideIcon;
   className?: string;
+  popupClassName?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: React.ReactNode;
 };
 
-/** A field that looks like the other inputs and opens a calendar. */
-export function PickerPopover({ id, labelledBy, describedBy, invalid, buttonRef, text, placeholder, className, open, onOpenChange, children }: Props) {
+/** A field that looks like the other inputs and opens a calendar or something similar. */
+export function PickerPopover({ id, labelledBy, describedBy, invalid, buttonRef, text, placeholder, icon: Icon = CalendarDays, className, popupClassName, open, onOpenChange, children }: Props) {
   const valueId = useId();
   const popup = useRef<HTMLDivElement>(null);
   return (
@@ -41,15 +43,15 @@ export function PickerPopover({ id, labelledBy, describedBy, invalid, buttonRef,
         <span id={valueId} className={cn("truncate tabular-nums", text === null && "text-muted-foreground")}>
           {text ?? placeholder}
         </span>
-        <CalendarDays aria-hidden className="size-4 shrink-0 text-gold" />
+        <Icon aria-hidden className="size-4 shrink-0 text-gold" />
       </PopoverTrigger>
       <PopoverContent
         ref={popup}
         align="start"
         sideOffset={6}
         aria-labelledby={labelledBy}
-        initialFocus={() => popup.current?.querySelector<HTMLElement>("table [tabindex='0']") ?? true}
-        className="max-h-(--available-height) w-80 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto rounded-2xl p-3 shadow-xl"
+        initialFocus={() => popup.current?.querySelector<HTMLElement>("table [tabindex='0'], [data-slot=input]") ?? true}
+        className={cn("max-h-(--available-height) w-80 max-w-[calc(100vw-1.5rem)] gap-3 overflow-y-auto rounded-2xl p-3 shadow-xl", popupClassName)}
       >
         {children}
       </PopoverContent>

@@ -2,11 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm, useWatch } from "react-hook-form";
+import { useController, useForm, useWatch } from "react-hook-form";
 
 import { SaveRow } from "@/components/form/save-row";
 import { SelectField } from "@/components/form/select-field";
 import { TextField } from "@/components/form/text-field";
+import { TimeField } from "@/components/form/time-field";
 import { FieldGroup } from "@/components/ui/field";
 import { api, type Me } from "@/lib/api";
 import { showFormError } from "@/lib/form-error";
@@ -29,6 +30,7 @@ export function SettingsForm({ me }: { me: Me }) {
   const form = useForm<Values>({ resolver: zodResolver(settingsSchema), defaultValues: toValues(me) });
   const { errors, isDirty } = form.formState;
   const timezone = useWatch({ control: form.control, name: "timezone" });
+  const cutoff = useController({ control: form.control, name: "dayCutoff" });
   const device = deviceTimezone();
   const save = useMutation({
     mutationFn: (values: Values) =>
@@ -77,13 +79,15 @@ export function SettingsForm({ me }: { me: Me }) {
               </option>
             ))}
           </SelectField>
-          <TextField
+          <TimeField
             id="settings-cutoff"
             label="Day cutoff"
-            type="time"
             hint="Trades closed from this time count for the next day. 00:00 uses normal days. A change also moves your past trades."
             error={errors.dayCutoff?.message}
-            {...form.register("dayCutoff")}
+            value={cutoff.field.value}
+            onChange={cutoff.field.onChange}
+            onBlur={cutoff.field.onBlur}
+            buttonRef={cutoff.field.ref}
           />
           <TextField
             id="settings-loss"
