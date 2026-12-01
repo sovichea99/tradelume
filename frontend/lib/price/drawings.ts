@@ -1,7 +1,8 @@
-export type Tool = "trend" | "horizontal" | "erase";
+export type Tool = "trend" | "triangle" | "horizontal" | "erase";
 export type Point = { time: number; price: number };
 export type TrendLine = { type: "trend"; from: Point; to: Point };
-export type Drawing = TrendLine | { type: "horizontal"; price: number };
+export type Triangle = { type: "triangle"; corners: [Point, Point, Point] };
+export type Drawing = TrendLine | Triangle | { type: "horizontal"; price: number };
 
 export const MAX_DRAWINGS = 50;
 
@@ -21,9 +22,27 @@ export function parseDrawings(stored: unknown): Drawing[] {
     .filter((value): value is Drawing => {
       if (typeof value !== "object" || value === null) return false;
       if (value.type === "horizontal") return isNumber(value.price);
+      if (value.type === "triangle") return Array.isArray(value.corners) && value.corners.length === 3 && value.corners.every(isPoint);
       return value.type === "trend" && isPoint(value.from) && isPoint(value.to);
     })
     .slice(0, MAX_DRAWINGS);
+}
+
+/** The points that can be dragged one by one. */
+export function cornersOf(drawing: Drawing): Point[] {
+  if (drawing.type === "horizontal") return [];
+  return drawing.type === "trend" ? [drawing.from, drawing.to] : drawing.corners;
+}
+
+/** The drawing with other points, as many as cornersOf gave. */
+export function withCorners(drawing: Drawing, corners: Point[]): Drawing {
+  if (drawing.type === "horizontal") return drawing;
+  if (drawing.type === "trend") return { ...drawing, from: corners[0], to: corners[1] };
+  return { ...drawing, corners: [corners[0], corners[1], corners[2]] };
+}
+
+export function samePoint(a: Point, b: Point): boolean {
+  return a.time === b.time && a.price === b.price;
 }
 
 /**
@@ -62,4 +81,13 @@ export function distanceToSegment(at: Pixel, from: Pixel, to: Pixel): number {
   const length = dx * dx + dy * dy;
   const along = length === 0 ? 0 : Math.min(1, Math.max(0, ((at.x - from.x) * dx + (at.y - from.y) * dy) / length));
   return Math.hypot(at.x - from.x - along * dx, at.y - from.y - along * dy);
+}
+
+export function isInside(at: Pixel, corners: Pixel[]): boolean {
+  const sides = corners.map((corner, index) => {
+    const next = corners[(index + 1) % corners.length];
+    return (next.x - corner.x) * (at.y - corner.y) - (next.y - corner.y) * (at.x - corner.x);
+  });
+  // Between three corners in one line there is no inside.
+  return sides.every((side) => side > 0) || sides.every((side) => side < 0);
 }

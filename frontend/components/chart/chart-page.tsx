@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, X } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
@@ -29,8 +29,9 @@ const SYMBOL_NAME = "XAU/USD";
 const HEIGHTS = ["h-[26rem] sm:h-[34rem]", "h-[32rem] sm:h-[42rem]", "h-[38rem] sm:h-[50rem]"];
 const HINTS: Record<Tool, string> = {
   trend: "Click where the line starts, then where it ends. Esc cancels.",
+  triangle: "Click the three corners. Esc cancels.",
   horizontal: "Click the price for the line. Esc cancels.",
-  erase: "Click a line to erase it. Esc when you are done.",
+  erase: "Click a drawing to erase it. Esc when you are done.",
 };
 
 export function ChartPage() {
@@ -165,6 +166,8 @@ export function ChartPage() {
               setSelected(null);
             }}
               lines={drawings.length}
+              selected={selected?.type ?? null}
+              onDelete={() => selected && erase(selected)}
               onClear={() => {
                 setDrawings(() => []);
                 setTool(null);
@@ -196,20 +199,10 @@ export function ChartPage() {
                 <LoadState error={candles.error ?? me.error} retry={() => void Promise.all([candles.refetch(), me.refetch()])} />
               </div>
             )}
-            {/* On the chart, so that the chart never moves below the pointer. */}
-            <div role="status" className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center px-4 sm:top-20">
-              {shown && (tool || selected) && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-popover px-3 py-1.5 text-sm ring-1 ring-foreground/10">
-                  {tool ? HINTS[tool] : <span className="max-sm:sr-only">Drag the line or its ends to change it.</span>}
-                  {!tool && selected && (
-                    <Button variant="destructive" className="pointer-events-auto" title="Delete the line (Delete key)" onClick={() => erase(selected)}>
-                      <X aria-hidden />
-                      Delete line
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
+            <p role="status" className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center px-4">
+              {shown && tool && <span className="rounded-lg bg-popover px-3 py-1.5 text-sm ring-1 ring-foreground/10">{HINTS[tool]}</span>}
+              {shown && !tool && selected && <span className="sr-only">Selected. Drag it or its points to change it. Delete removes it.</span>}
+            </p>
           </div>
           <p className="text-xs text-muted-foreground">
             {me.data && `Bid prices. Times in ${me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. `}

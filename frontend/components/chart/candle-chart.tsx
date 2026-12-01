@@ -21,7 +21,7 @@ import { DrawingLayer } from "@/components/chart/drawing-layer";
 import { useLineEditing } from "@/components/chart/use-line-editing";
 import type { Candle, PriceUpdate } from "@/lib/api";
 import { mergeMinute, toBar, type Bar } from "@/lib/price/bars";
-import type { Drawing, Point, Tool } from "@/lib/price/drawings";
+import { samePoint, type Drawing, type Point, type Tool } from "@/lib/price/drawings";
 import { plotsOf, type IndicatorId, type Plot } from "@/lib/price/indicators";
 import { cn } from "@/lib/utils";
 
@@ -193,12 +193,15 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
   useEffect(() => {
     const target = chart.current;
     if (!target || !tool) return;
-    let start: Point | null = null;
+    let points: Point[] = [];
     const pointOfEvent = ({ point, logical, paneIndex }: MouseEventParams) =>
       point && logical !== undefined && paneIndex === 0 ? (layer.current?.pointAt(point, logical) ?? null) : null;
     const onMove = (event: MouseEventParams) => {
       if (tool === "erase") layer.current?.mark(event.point && event.paneIndex === 0 ? layer.current.find(event.point) : -1);
-      else if (start) layer.current?.setDraft(start, pointOfEvent(event));
+      else if (points.length > 0) {
+        const next = pointOfEvent(event);
+        layer.current?.setDraft(next ? [...points, next] : points);
+      }
     };
     const onClick = (event: MouseEventParams) => {
       const point = pointOfEvent(event);
@@ -207,12 +210,13 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
         const drawing = drawings[layer.current?.find(event.point) ?? -1];
         if (drawing) onErase(drawing);
       } else if (tool === "horizontal") onDraw({ type: "horizontal", price: point.price });
-      else if (!start) {
-        start = point;
-        layer.current?.setDraft(start);
-      } else if (point.time !== start.time || point.price !== start.price) {
-        // A double click is not a line.
-        onDraw({ type: "trend", from: start, to: point });
+      // A double click is not another point.
+      else if (!points.some((other) => samePoint(point, other))) {
+        points = [...points, point];
+        const [first, second, third] = points;
+        if (tool === "trend" && second) onDraw({ type: "trend", from: first, to: second });
+        else if (third) onDraw({ type: "triangle", corners: [first, second, third] });
+        else layer.current?.setDraft(points);
       }
     };
     target.subscribeCrosshairMove(onMove);
@@ -220,7 +224,7 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
     return () => {
       target.unsubscribeCrosshairMove(onMove);
       target.unsubscribeClick(onClick);
-      layer.current?.setDraft(null);
+      layer.current?.setDraft([]);
       layer.current?.mark(-1);
     };
   }, [tool, drawings, onDraw, onErase]);

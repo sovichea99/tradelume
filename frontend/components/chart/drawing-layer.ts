@@ -8,15 +8,15 @@ import type {
   Time,
 } from "lightweight-charts";
 
-import { distanceToSegment, toIndex, toTime, type Drawing, type Pixel, type Point } from "@/lib/price/drawings";
+import { cornersOf, distanceToSegment, isInside, samePoint, toIndex, toTime, withCorners, type Drawing, type Pixel, type Point } from "@/lib/price/drawings";
 
 const INK = "#eef6f0";
 const ERASE = "#ff9c94";
 const GOLD = "#eac15a";
 const REACH = 10;
 
-/** The part of a line that the pointer holds. */
-export type Grip = { index: number; part: "from" | "to" | "line" };
+/** The part of a drawing that the pointer holds: one of its corners, or all of it. */
+export type Grip = { index: number; part: number | "line" };
 
 /** Draws the user's lines on the price pane. They keep their time and price, so they move with the candles. */
 export class DrawingLayer implements ISeriesPrimitive<Time> {
@@ -24,8 +24,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   private drawings: Drawing[] = [];
   private times: number[] = [];
   private seconds = 60;
-  private start: Point | null = null;
-  private end: Point | null = null;
+  private draft: Point[] = [];
   private marked = -1;
   private selected = -1;
   private axis: ISeriesPrimitiveAxisView[] = [];
@@ -73,10 +72,9 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     this.param?.requestUpdate();
   }
 
-  /** The line that is being drawn. */
-  setDraft(start: Point | null, end: Point | null = null) {
-    this.start = start;
-    this.end = end;
+  /** The points so far of what is being drawn. */
+  setDraft(points: Point[]) {
+    this.draft = points;
     this.param?.requestUpdate();
   }
 
@@ -98,18 +96,23 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   grip(at: Pixel, room: number): Grip | null {
     const order = this.drawings.map((_, index) => index).sort((a, b) => Number(b === this.selected) - Number(a === this.selected));
     for (const index of order) {
-      const drawing = this.drawings[index];
-      if (drawing.type !== "trend") continue;
-      const ends = (["from", "to"] as const).map((part) => {
-        const pixel = this.pixel(drawing[part]);
-        return { part, distance: pixel ? Math.hypot(at.x - pixel.x, at.y - pixel.y) : Infinity };
+      let nearest: { part: number; distance: number } | null = null;
+      cornersOf(this.drawings[index]).forEach((corner, part) => {
+        const pixel = this.pixel(corner);
+        const distance = pixel ? Math.hypot(at.x - pixel.x, at.y - pixel.y) : Infinity;
+        if (distance <= REACH * room && distance < (nearest?.distance ?? Infinity)) nearest = { part, distance };
       });
-      const nearest = ends[0].distance <= ends[1].distance ? ends[0] : ends[1];
-      if (nearest.distance <= REACH * room) return { index, part: nearest.part };
+      if (nearest) return { index, part: (nearest as { part: number }).part };
     }
     for (const index of order) {
       const distance = this.distance(this.drawings[index], at);
       if (distance !== null && distance <= 7 * room) return { index, part: "line" };
+    }
+    // The inside only once it is selected, so that the candles below can still be dragged.
+    const chosen = this.drawings[this.selected];
+    if (chosen?.type === "triangle") {
+      const pixels = this.pixels(chosen.corners);
+      if (pixels && isInside(at, pixels)) return { index: this.selected, part: "line" };
     }
     return null;
   }
@@ -123,17 +126,20 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     const nowLogical = scale?.coordinateToLogical(now.x) ?? null;
     if (startPrice === null || nowPrice === null || startLogical === null || nowLogical === null) return null;
     if (drawing.type === "horizontal") return { ...drawing, price: round(drawing.price + nowPrice - startPrice) };
+    const corners = cornersOf(drawing);
     if (part === "line") {
       const shift = ({ time, price }: Point): Point => ({
         time: toTime(this.times, toIndex(this.times, time, this.seconds) + nowLogical - startLogical, this.seconds),
         price: round(price + nowPrice - startPrice),
       });
-      return { ...drawing, from: shift(drawing.from), to: shift(drawing.to) };
+      return withCorners(drawing, corners.map(shift));
     }
     const point = this.pointAt(now, nowLogical);
-    const other = drawing[part === "from" ? "to" : "from"];
-    if (!point || (point.time === other.time && point.price === other.price)) return null;
-    return { ...drawing, [part]: point };
+    if (!point || corners.some((other, index) => index !== part && samePoint(point, other))) return null;
+    return withCorners(
+      drawing,
+      corners.map((corner, index) => (index === part ? point : corner)),
+    );
   }
 
   pointAt(pixel: Pixel, logical: number): Point | null {
@@ -161,9 +167,9 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       const y = this.y(drawing.price);
       return y === null ? null : Math.abs(y - at.y);
     }
-    const from = this.pixel(drawing.from);
-    const to = this.pixel(drawing.to);
-    return from && to ? distanceToSegment(at, from, to) : null;
+    const pixels = this.pixels(cornersOf(drawing));
+    if (!pixels) return null;
+    return Math.min(...pixels.map((pixel, index) => distanceToSegment(at, pixel, pixels[(index + 1) % pixels.length])));
   }
 
   private y(price: number): number | null {
@@ -182,41 +188,47 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     return left === null || right === null ? null : { x: left + (right - left) * (index - whole), y };
   }
 
+  private pixels(points: Point[]): Pixel[] | null {
+    const pixels = points.map((point) => this.pixel(point));
+    return pixels.every((pixel) => pixel !== null) ? pixels : null;
+  }
+
   private paint(context: CanvasRenderingContext2D, width: number) {
     this.drawings.forEach((drawing, index) => {
       const color = index === this.marked ? ERASE : index === this.selected ? GOLD : INK;
       const size = index === this.selected ? 6 : 3.5;
-      if (drawing.type === "trend") return this.segment(context, drawing.from, drawing.to, color, [], size);
+      if (drawing.type !== "horizontal") return this.shape(context, cornersOf(drawing), color, [], size);
       const y = this.y(drawing.price);
       if (y === null) return;
-      stroke(context, { x: 0, y }, { x: width, y }, color, []);
+      stroke(context, [{ x: 0, y }, { x: width, y }], color, []);
       if (index === this.selected) dot(context, { x: width / 2, y }, color, size);
     });
-    if (!this.start) return;
-    if (this.end) this.segment(context, this.start, this.end, INK, [6, 4]);
-    else {
-      const pixel = this.pixel(this.start);
-      if (pixel) dot(context, pixel, INK);
-    }
+    this.shape(context, this.draft, INK, [6, 4], 3.5);
   }
 
-  private segment(context: CanvasRenderingContext2D, from: Point, to: Point, color: string, dash: number[] = [], size = 3.5) {
-    const a = this.pixel(from);
-    const b = this.pixel(to);
-    if (!a || !b) return;
-    stroke(context, a, b, color, dash);
-    dot(context, a, color, size);
-    dot(context, b, color, size);
+  /** A dot, a line or a triangle. */
+  private shape(context: CanvasRenderingContext2D, points: Point[], color: string, dash: number[], size: number) {
+    const pixels = this.pixels(points);
+    if (!pixels) return;
+    if (pixels.length > 1) stroke(context, pixels, color, dash);
+    pixels.forEach((pixel) => dot(context, pixel, color, size));
   }
 }
 
-function stroke(context: CanvasRenderingContext2D, from: Pixel, to: Pixel, color: string, dash: number[]) {
+function stroke(context: CanvasRenderingContext2D, [first, ...rest]: Pixel[], color: string, dash: number[]) {
   context.beginPath();
   context.setLineDash(dash);
   context.strokeStyle = color;
   context.lineWidth = 1.75;
-  context.moveTo(from.x, from.y);
-  context.lineTo(to.x, to.y);
+  context.moveTo(first.x, first.y);
+  rest.forEach(({ x, y }) => context.lineTo(x, y));
+  if (rest.length > 1) {
+    context.closePath();
+    context.globalAlpha = 0.1;
+    context.fillStyle = color;
+    context.fill();
+    context.globalAlpha = 1;
+  }
   context.stroke();
   context.setLineDash([]);
 }
