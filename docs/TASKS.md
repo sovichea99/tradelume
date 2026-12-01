@@ -44,8 +44,8 @@ One item per session. Tick it when tests pass.
 - [x] 5.4 Breakdown analytics (session, weekday, hour, setup)
 
 ## Deployment (DEVOPS.md)
-- [ ] D1 Backend (temurin 21 JRE, layered jar) and frontend Dockerfiles, `docker-compose.smoke.yml`. Written; tick after both images are built and the smoke test passes
-- [ ] D1 Health checks, structured logs. Written; tick after the backend tests pass
+- [x] D1 Backend (temurin 21 JRE, layered jar) and frontend Dockerfiles, `docker-compose.smoke.yml`
+- [x] D1 Health checks, structured logs
 - [x] k3s, Argo CD and Cloudflare Tunnel on a server made by hand
 - [ ] D2 Terraform: take over the server, network and firewall; state bucket, budget alerts
 - [ ] D3 The GitOps repository, connected to Argo CD

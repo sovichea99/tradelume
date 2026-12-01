@@ -25,8 +25,8 @@ Jenkins has no access to the cluster. Reverting the GitOps commit rolls the app 
 | `tradelume-infra` | Terraform |
 
 ## Images
-- One private Docker Hub repository, tags `backend-<commit>` and `frontend-<commit>`. Never `latest`.
-- `linux/amd64`: the server is x86. The Mac is ARM, so Jenkins builds the images that are deployed.
+- Docker Hub: `senji99/tradelume-backend` and `senji99/tradelume-ui` (public), tagged with the commit. Never `latest`.
+- `linux/amd64`: the server is x86. The Mac is ARM, so always build with `--platform linux/amd64`. Until Jenkins exists, images are built on the Mac and the tag is changed by hand in the GitOps repository.
 - Multi-stage builds, not run as root, no secrets inside.
 - The frontend must not depend on one environment: `BACKEND_URL` and `NEXT_PUBLIC_WS_URL` are fixed when it is built. Leave `NEXT_PUBLIC_WS_URL` empty, so that the browser uses the origin of the page. Traefik sends `/api` and `/ws` to the backend, and the rest to the frontend.
 
