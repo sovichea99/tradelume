@@ -2,16 +2,25 @@ import { z } from "zod";
 
 import type { LotSizeInput } from "@/lib/api";
 
-// Only the obvious mistakes. The server checks the limits and does all of the math.
+// These mirror docs/API.md. The server has the final say and does all of the math.
 export const isAboveZero = (value: string) => /^\d+(\.\d+)?$/.test(value) && /[1-9]/.test(value);
-const aboveZero = (message: string) => z.string().trim().refine(isAboveZero, message);
+
+function amount(digits: number, decimals: number, max: number, message: string) {
+  const pattern = new RegExp(`^\\d{1,${digits}}(\\.\\d{1,${decimals}})?$`);
+  return z
+    .string()
+    .trim()
+    .refine((value) => pattern.test(value) && isAboveZero(value) && Number(value) <= max, message);
+}
+
+const PRICE_MESSAGE = "Enter a price above 0 and up to 1,000,000, with at most 5 decimals.";
 
 export const lotSizeSchema = z
   .object({
-    accountBalance: aboveZero("Enter a balance above 0, like 1000.50."),
-    riskPercent: aboveZero("Enter a percent above 0, like 1."),
-    entryPrice: aboveZero("Enter a price above 0, like 2650.00."),
-    stopLoss: aboveZero("Enter a price above 0, like 2645.00."),
+    accountBalance: amount(10, 5, 1_000_000_000, "Enter a balance above 0 and up to 1,000,000,000, with at most 5 decimals."),
+    riskPercent: amount(3, 2, 100, "Enter a percent above 0 and up to 100, with at most 2 decimals."),
+    entryPrice: amount(7, 5, 1_000_000, PRICE_MESSAGE),
+    stopLoss: amount(7, 5, 1_000_000, PRICE_MESSAGE),
   })
   .superRefine(({ entryPrice, stopLoss }, context) => {
     // Comparing is not math with money: "2650" and "2650.00" are the same price.
