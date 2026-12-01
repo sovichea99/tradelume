@@ -10,8 +10,9 @@ import { UsageNote } from "@/components/trades/usage-note";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { ApiError } from "@/lib/api";
 import { useSelectedAccount } from "@/lib/accounts/selected";
-import { useAccounts, useMe, useTrades } from "@/lib/queries";
+import { useAccounts, useMe, useTags, useTrades } from "@/lib/queries";
 import { PAGE_SIZE, readFilter, withParam } from "@/lib/trades/filter";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +23,10 @@ export function TradesPage() {
   const accounts = useAccounts();
   const account = useSelectedAccount();
   const filter = readFilter(params);
+  const tags = useTags();
   const trades = useTrades({ ...filter, accountId: account?.id, size: PAGE_SIZE }, account !== undefined);
   const change = (name: string, value: string) => router.replace(withParam(params, name, value), { scroll: false });
-  const filtered = Boolean(filter.status || filter.side || filter.from || filter.to);
+  const filtered = Boolean(filter.status || filter.side || filter.from || filter.to || filter.tagId);
   const error = me.error ?? accounts.error ?? trades.error;
   const retry = () => void Promise.all([me.refetch(), accounts.refetch(), account && trades.refetch()]);
 
@@ -56,6 +58,14 @@ export function TradesPage() {
             <Filter label="Side" value={filter.side ?? ""} onChange={(value) => change("side", value)} options={[["", "Buy and sell"], ["BUY", "Buy"], ["SELL", "Sell"]]} />
             <DateFilter label="From" value={filter.from ?? ""} max={filter.to} onChange={(value) => change("from", value)} />
             <DateFilter label="To" value={filter.to ?? ""} min={filter.from} onChange={(value) => change("to", value)} />
+            {tags.data && tags.data.length > 0 && (
+              <Filter
+                label="Tag"
+                value={filter.tagId ?? ""}
+                onChange={(value) => change("tag", value)}
+                options={[["", "All tags"], ...tags.data.map(({ id, type, name }): [string, string] => [id, type === "MISTAKE" ? `${name} (mistake)` : name])]}
+              />
+            )}
             {filtered && (
               <Link href="/trades" className={cn(buttonVariants({ variant: "ghost" }), "h-10 self-end px-3")}>
                 Clear filters
@@ -63,7 +73,9 @@ export function TradesPage() {
             )}
           </form>
 
-          {trades.data && me.data && account ? (
+          {trades.error instanceof ApiError && trades.error.status === 404 && filter.tagId ? (
+            <Empty title="This tag doesn't exist" text="It may have been deleted. Clear the filters to see all trades." />
+          ) : trades.data && me.data && account ? (
             trades.data.items.length > 0 ? (
               <>
                 <TradeList trades={trades.data.items} currency={account.currency} timezone={me.data.timezone} />

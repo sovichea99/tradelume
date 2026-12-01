@@ -5,6 +5,7 @@ import { fromLocalInput, toLocalInput } from "@/lib/time";
 
 // These mirror docs/API.md. The server has the final say.
 const MAX = 1_000_000;
+export const MAX_TAGS = 10;
 const PRICE = /^\d{1,7}(\.\d{1,5})?$/;
 const isPrice = (value: string) => PRICE.test(value) && Number(value) > 0 && Number(value) <= MAX;
 const PRICE_MESSAGE = "Enter a price like 2650.00.";
@@ -36,6 +37,7 @@ export const tradeSchema = z
     notes: z.string().max(5000, "Use at most 5000 characters."),
     emotion: z.string().trim().max(100, "Use at most 100 characters."),
     rating: z.string(),
+    tagIds: z.array(z.string()).max(MAX_TAGS, `Choose at most ${MAX_TAGS} tags.`),
   })
   .superRefine((values, context) => {
     if (!values.closed) return;
@@ -63,6 +65,7 @@ export function toForm(trade: Trade | null, timezone: string, prefill?: Partial<
     notes: trade?.notes ?? "",
     emotion: trade?.emotion ?? "",
     rating: trade?.rating?.toString() ?? "",
+    tagIds: trade?.tags.map(({ id }) => id) ?? [],
     ...prefill,
   };
 }
@@ -87,5 +90,6 @@ export function toFields(form: TradeForm, openedAt: string, closedAt: string | n
     notes: form.notes || null,
     emotion: form.emotion || null,
     rating: form.rating ? Number(form.rating) : null,
+    tagIds: form.tagIds,
   };
 }

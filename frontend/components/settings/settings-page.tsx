@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CreateAccountForm } from "@/components/accounts/create-account-form";
 import { EditAccountForm } from "@/components/accounts/edit-account-form";
 import { LoadState } from "@/components/app/load-state";
+import { TagSettings } from "@/components/tags/tag-settings";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { Button } from "@/components/ui/button";
 import { useAccounts, useMe } from "@/lib/queries";
@@ -42,6 +43,9 @@ export function SettingsPage() {
         ) : (
           <LoadState error={accounts.error} retry={() => void accounts.refetch()} />
         )}
+      </Section>
+      <Section title="Tags" text="Your setups and mistakes. Add them while you enter a trade.">
+        <TagSettings />
       </Section>
     </div>
   );

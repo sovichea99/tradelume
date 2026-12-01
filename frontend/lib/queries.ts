@@ -8,6 +8,7 @@ export const queryKeys = {
   accounts: ["accounts"],
   trades: ["trades"],
   trade: (id: string) => ["trade", id],
+  tags: ["tags"],
   screenshot: (id: string) => ["screenshot", id],
 } as const;
 
@@ -69,6 +70,10 @@ export function useRiskStatus() {
   });
 }
 
+export function useTags() {
+  return useQuery({ queryKey: queryKeys.tags, queryFn: api.tags });
+}
+
 export function useTrade(id: string) {
   return useQuery({ queryKey: queryKeys.trade(id), queryFn: () => api.trade(id) });
 }
@@ -85,5 +90,6 @@ export function useTradeChanged() {
     else queryClient.removeQueries({ queryKey: queryKeys.trade(id) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.trades });
     void queryClient.invalidateQueries({ queryKey: queryKeys.usage });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tags });
   };
 }

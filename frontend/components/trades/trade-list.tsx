@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { TagChip } from "@/components/tags/tag-chip";
 import { Pnl } from "@/components/trades/pnl";
 import type { Currency, Trade } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/time";
@@ -30,6 +31,13 @@ export function TradeList({ trades, currency, timezone }: Props) {
               <span>{formatDateTime(trade.openedAt, timezone)}</span>
               {trade.tradingDate && <span className="text-xs">Trading day {formatDate(trade.tradingDate)}</span>}
             </span>
+            {trade.tags.length > 0 && (
+              <span className="order-last col-span-2 flex flex-wrap gap-1.5 pt-1 sm:col-span-4">
+                {trade.tags.map((tag) => (
+                  <TagChip key={tag.id} tag={tag} />
+                ))}
+              </span>
+            )}
             <span className="justify-self-end text-right">
               {trade.pnl === null ? (
                 <span className="rounded-full border border-mint px-2.5 py-0.5 text-sm">Open</span>

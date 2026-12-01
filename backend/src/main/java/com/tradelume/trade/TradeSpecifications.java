@@ -12,6 +12,7 @@ import java.util.UUID;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
 final class TradeSpecifications {
@@ -44,6 +45,13 @@ final class TradeSpecifications {
 				predicates.add(either(root, builder,
 						builder.lessThanOrEqualTo(root.<LocalDate>get("tradingDate"), filter.to()),
 						builder.lessThan(root.<Instant>get("openedAt"), end)));
+			}
+			if (filter.tagId() != null) {
+				Subquery<UUID> tagged = query.subquery(UUID.class);
+				Root<TradeTag> tag = tagged.from(TradeTag.class);
+				tagged.select(tag.get("tradeId"))
+					.where(builder.equal(tag.get("tagId"), filter.tagId()), builder.equal(tag.get("userId"), userId));
+				predicates.add(root.get("id").in(tagged));
 			}
 			return builder.and(predicates.toArray(Predicate[]::new));
 		};

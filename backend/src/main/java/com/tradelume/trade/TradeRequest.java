@@ -3,6 +3,7 @@ package com.tradelume.trade;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.validation.constraints.DecimalMax;
@@ -32,7 +33,7 @@ record TradeRequest(@NotNull(groups = TradeRequest.Create.class) UUID accountId,
 		@Size(max = 5000) @Pattern(regexp = "[^\\x00]*", message = "must not contain null characters") String notes,
 		@Size(max = 100) @Pattern(regexp = "\\P{Cntrl}*",
 				message = "must not contain control characters") String emotion,
-		@Min(1) @Max(5) Integer rating) {
+		@Min(1) @Max(5) Integer rating, @Size(max = 10) Set<@NotNull UUID> tagIds) {
 
 	interface Create extends Default {
 
@@ -43,6 +44,7 @@ record TradeRequest(@NotNull(groups = TradeRequest.Create.class) UUID accountId,
 	}
 
 	TradeRequest {
+		tagIds = (tagIds != null) ? tagIds : Set.of();
 		fees = (fees != null) ? fees : BigDecimal.ZERO;
 		// The precision of the database, so that what is checked is what is stored.
 		openedAt = (openedAt != null) ? openedAt.truncatedTo(ChronoUnit.MICROS) : null;

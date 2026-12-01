@@ -46,15 +46,22 @@ public class TradeService {
 
 	private final SummaryService summaries;
 
+	private final TradeTags tags;
+
+	private final TagRepository knownTags;
+
 	private final Clock clock;
 
 	TradeService(TradeRepository trades, AccountService accounts, UserService users,
-			PlanLimitService planLimits, SummaryService summaries, Clock clock) {
+			PlanLimitService planLimits, SummaryService summaries, TradeTags tags, TagRepository knownTags,
+			Clock clock) {
 		this.trades = trades;
 		this.accounts = accounts;
 		this.users = users;
 		this.planLimits = planLimits;
 		this.summaries = summaries;
+		this.tags = tags;
+		this.knownTags = knownTags;
 		this.clock = clock;
 	}
 
@@ -62,6 +69,9 @@ public class TradeService {
 	Page<Trade> list(UUID userId, TradeFilter filter, int page, int size) {
 		DateRange.check(filter.from(), filter.to());
 		User user = this.users.get(userId);
+		if (filter.tagId() != null && this.knownTags.findByIdAndUserId(filter.tagId(), userId).isEmpty()) {
+			throw ApiException.notFound("Tag not found.");
+		}
 		PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Order.desc("openedAt"), Sort.Order.desc("id")));
 		List<UUID> accountIds = (filter.accountId() != null)
 				? List.of(this.accounts.get(userId, filter.accountId()).getId())
@@ -111,6 +121,7 @@ public class TradeService {
 		apply(trade, userId, request);
 		this.planLimits.checkTradesThisMonth(user.getPlan(), countAddedThisMonth(user));
 		Trade saved = this.trades.saveAndFlush(trade);
+		this.tags.replace(userId, saved.getId(), request.tagIds());
 		summarize(saved, null);
 		return saved;
 	}
@@ -137,6 +148,7 @@ public class TradeService {
 		LocalDate oldDate = trade.getTradingDate();
 		apply(trade, userId, request);
 		Trade saved = this.trades.saveAndFlush(trade);
+		this.tags.replace(userId, id, request.tagIds());
 		summarize(saved, oldDate);
 		return saved;
 	}

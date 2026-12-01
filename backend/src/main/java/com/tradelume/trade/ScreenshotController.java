@@ -1,6 +1,7 @@
 package com.tradelume.trade;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 
 import com.tradelume.common.security.CurrentUserId;
@@ -25,14 +26,18 @@ class ScreenshotController {
 
 	private final ScreenshotService screenshots;
 
-	ScreenshotController(ScreenshotService screenshots) {
+	private final TradeTags tags;
+
+	ScreenshotController(ScreenshotService screenshots, TradeTags tags) {
+		this.tags = tags;
 		this.screenshots = screenshots;
 	}
 
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	TradeResponse upload(@CurrentUserId UUID userId, @PathVariable UUID id, @RequestPart MultipartFile file)
 			throws IOException {
-		return TradeResponse.of(this.screenshots.upload(userId, id, file.getBytes()));
+		Trade trade = this.screenshots.upload(userId, id, file.getBytes());
+		return TradeResponse.of(trade, this.tags.of(userId, List.of(id)).getOrDefault(id, List.of()));
 	}
 
 	@GetMapping

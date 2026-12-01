@@ -52,8 +52,8 @@ In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in
 | GET | /me/usage | plan limits and how much is used |
 | GET / POST | /accounts | GET lists active accounts, oldest first, as a plain array; POST 201 |
 | PUT / DELETE | /accounts/{id} | PUT replaces all fields; DELETE archives (204). An archived account is 404 |
-| GET / POST | /tags | type SETUP or MISTAKE |
-| PUT / DELETE | /tags/{id} | |
+| GET / POST | /tags | GET is a plain array by type and name; POST takes `type` and `name`, 201 |
+| PUT / DELETE | /tags/{id} | PUT takes `name`; DELETE removes the tag from all trades (204) |
 
 `/me` (PUT takes the same fields without `id`, `email` and `plan`):
 ```json
@@ -72,6 +72,13 @@ In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in
 - Personal accounts count while they are active. Demo accounts do not count
 - Going over a limit is 403 `PLAN_LIMIT_REACHED`. Editing, closing and reopening a trade is always allowed
 
+Tag (`type` is SETUP or MISTAKE and cannot be changed; `tradeCount` leaves out deleted trades):
+```json
+{ "id": "...", "type": "SETUP", "name": "Breakout", "tradeCount": 4 }
+```
+- `name` is 1-50 characters and unique per type, ignoring upper and lower case: otherwise 409. At most 100 tags: one more is 409
+- Renaming or deleting a tag does not change the `version` of a trade
+
 Account:
 ```json
 { "id": "...", "type": "DEMO", "currency": "USC", "name": "Practice", "broker": null,
@@ -88,7 +95,7 @@ Account:
 ## Trades
 | Method | Path | Notes |
 |---|---|---|
-| GET | /trades | filters: accountId, status (OPEN/CLOSED), side, from, to; tagId from task 5.3 |
+| GET | /trades | filters: accountId, status (OPEN/CLOSED), side, from, to, tagId |
 | POST | /trades | 201 |
 | GET / PUT / DELETE | /trades/{id} | PUT replaces all fields except the account and needs `version`; DELETE is soft (204) |
 | POST / GET / DELETE | /trades/{id}/screenshot | see below |
@@ -98,12 +105,13 @@ Create request (omit `exitPrice` and `closedAt` for an open trade; send both to 
 { "accountId": "...", "side": "BUY", "lot": "0.10", "entryPrice": "2650.00", "exitPrice": "2655.50",
   "stopLoss": "2645.00", "takeProfit": "2660.00", "fees": "0.70",
   "openedAt": "2026-11-30T08:00:00Z", "closedAt": "2026-11-30T09:15:00Z",
-  "notes": "London breakout", "emotion": "calm", "rating": 4 }
+  "notes": "London breakout", "emotion": "calm", "rating": 4, "tagIds": ["..."] }
 ```
-The response adds `id`, `symbol`, `status`, `pnl` (`"54.30"`, in the account's currency), `tradingDate`, `version`, `createdAt`, `hasScreenshot`. A `pnl` or `tradingDate` sent by the client is ignored. `tagIds` is added in task 5.3.
+The response adds `id`, `symbol`, `status`, `pnl` (`"54.30"`, in the account's currency), `tradingDate`, `version`, `createdAt`, `hasScreenshot` and `tags` (`id`, `type`, `name`) instead of `tagIds`. A `pnl` or `tradingDate` sent by the client is ignored.
 
 - `lot` 0.01-1000, at most 2 decimals. Prices are above 0, up to 1000000, at most 5 decimals. `fees` is -1000000 to 1000000 (default 0; negative is a credit), at most 5 decimals
 - `openedAt` is from 2000-01-01 on and not in the future (one minute of clock difference is allowed); `closedAt` is not in the future and not before `openedAt`
+- `tagIds` is optional, at most 10 of the user's own tags; others are a validation error. PUT replaces them, so leaving it out removes all
 - `notes` up to 5000 characters, `emotion` up to 100, `rating` 1-5
 - A closed trade can be edited, and reopened by leaving out `exitPrice` and `closedAt`
 - Only PERSONAL accounts take typed trades: a DEMO `accountId` is a validation error

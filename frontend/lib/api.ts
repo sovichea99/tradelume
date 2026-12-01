@@ -78,8 +78,13 @@ export type TradeFields = {
   notes: string | null;
   emotion: string | null;
   rating: number | null;
+  tagIds: string[];
 };
-export type Trade = TradeFields & {
+export type TagType = "SETUP" | "MISTAKE";
+export type TagRef = { id: string; type: TagType; name: string };
+export type Tag = TagRef & { tradeCount: number };
+export type Trade = Omit<TradeFields, "tagIds"> & {
+  tags: TagRef[];
   id: string;
   accountId: string;
   symbol: string;
@@ -91,7 +96,7 @@ export type Trade = TradeFields & {
   version: number;
   createdAt: string;
 };
-export type TradeFilter = { accountId?: string; status?: TradeStatus; side?: TradeSide; from?: string; to?: string; page?: number; size?: number };
+export type TradeFilter = { accountId?: string; status?: TradeStatus; side?: TradeSide; from?: string; to?: string; tagId?: string; page?: number; size?: number };
 export type DaySummary = { date: string; pnl: string; tradeCount: number; wins: number; losses: number };
 /** Amounts are in the currency of the account. */
 export type MonthSummary = {
@@ -192,6 +197,11 @@ export const api = {
 
   usage: () => request<Usage>("GET", "/me/usage"),
   archiveAccount: (id: string) => request<void>("DELETE", `/accounts/${encodeURIComponent(id)}`),
+
+  tags: () => request<Tag[]>("GET", "/tags"),
+  createTag: (type: TagType, name: string) => request<Tag>("POST", "/tags", { type, name }),
+  renameTag: (id: string, name: string) => request<Tag>("PUT", `/tags/${encodeURIComponent(id)}`, { name }),
+  deleteTag: (id: string) => request<void>("DELETE", `/tags/${encodeURIComponent(id)}`),
 
   trades: (filter: TradeFilter) => request<Page<Trade>>("GET", `/trades${toQuery(filter)}`),
   month: (accountId: string, month?: string) => request<MonthSummary>("GET", `/summary/daily${toQuery({ accountId, month })}`),

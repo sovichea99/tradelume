@@ -10,12 +10,13 @@ import { ChoiceField } from "@/components/form/choice-field";
 import { SaveRow } from "@/components/form/save-row";
 import { SelectField } from "@/components/form/select-field";
 import { TextField } from "@/components/form/text-field";
+import { TagPicker } from "@/components/tags/tag-picker";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { UNIT } from "@/lib/accounts/labels";
 import { api, ApiError, type Account, type Trade } from "@/lib/api";
 import { showFormError } from "@/lib/form-error";
-import { useTradeChanged } from "@/lib/queries";
+import { useTags, useTradeChanged } from "@/lib/queries";
 import { toLocalInput } from "@/lib/time";
 import type { Prefill } from "@/lib/trades/prefill";
 import { tradeSchema, toFields, toForm, toMoment, type TradeForm as Values } from "@/lib/trades/schema";
@@ -43,9 +44,10 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
   const id = useId();
   const router = useRouter();
   const changed = useTradeChanged();
+  const tags = useTags();
   const form = useForm<Values>({ resolver: zodResolver(tradeSchema), defaultValues: toForm(trade, timezone, prefill) });
   const { errors } = form.formState;
-  const closed = useWatch({ control: form.control, name: "closed" });
+  const [closed, tagIds] = useWatch({ control: form.control, name: ["closed", "tagIds"] });
   const { reset } = form;
 
   // Next.js keeps hidden pages in memory. A finished new trade must not come back as a draft.
@@ -53,7 +55,9 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
 
   const save = useMutation({
     mutationFn: ({ values, openedAt, closedAt }: { values: Values; openedAt: string; closedAt: string | null }) => {
-      const fields = toFields(values, openedAt, closedAt);
+      // A tag that was deleted somewhere else meanwhile must not stop the trade from being saved.
+      const known = new Set(tags.data?.map((tag) => tag.id));
+      const fields = toFields(tags.data ? { ...values, tagIds: values.tagIds.filter((tagId) => known.has(tagId)) } : values, openedAt, closedAt);
       return trade ? api.updateTrade(trade.id, trade.version, fields) : api.createTrade(account.id, fields);
     },
     onSuccess: (saved) => {
@@ -63,9 +67,14 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === "CONFLICT") onConflict?.();
+      if (error instanceof ApiError && error.fieldErrors.some(({ field }) => field === "tagIds")) {
+        void tags.refetch();
+        form.setError("tagIds", { message: "One of the tags was deleted somewhere else. It was taken away here, so save again." });
+        return;
+      }
       showFormError(
         error,
-        ["side", "lot", "entryPrice", "exitPrice", "stopLoss", "takeProfit", "fees", "openedAt", "closedAt", "notes", "emotion", "rating"],
+        ["side", "lot", "entryPrice", "exitPrice", "stopLoss", "takeProfit", "fees", "openedAt", "closedAt", "notes", "emotion", "rating", "tagIds"],
         form.setError,
       );
     },
@@ -127,6 +136,7 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
           <Textarea id={`${id}-notes`} rows={4} placeholder="Why did you take this trade?" className="text-base md:text-base" aria-invalid={Boolean(errors.notes)} {...form.register("notes")} />
           <FieldError>{errors.notes?.message}</FieldError>
         </Field>
+        <TagPicker value={tagIds} onChange={(next) => form.setValue("tagIds", next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })} error={errors.tagIds?.message} />
         <div className="grid gap-6 sm:grid-cols-2">
           <TextField id={`${id}-emotion`} label="Emotion" autoComplete="off" placeholder="Calm, rushed, unsure" error={errors.emotion?.message} {...form.register("emotion")} />
           <SelectField id={`${id}-rating`} label="How well did you follow your plan?" error={errors.rating?.message} {...form.register("rating")}>
