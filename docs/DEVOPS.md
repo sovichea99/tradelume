@@ -44,7 +44,7 @@ The tests need Docker, which amounts to root on that server, so Jenkins runs on 
 | Part | Choice |
 |---|---|
 | Web entry | Traefik, included in k3s |
-| HTTPS | Cloudflare Tunnel (`cloudflared`), host `tradelume.sovicheadev.site`. No open web ports, no cert-manager |
+| HTTPS | Cloudflare Tunnel (`cloudflared`), host `tradelume.sovichea-dev.site`. No open web ports, no cert-manager |
 | Backend | Exactly 1 replica, strategy Recreate: one price feed, rate limits in memory |
 | Frontend | 1 replica |
 | PostgreSQL | 1 replica with its own volume |
