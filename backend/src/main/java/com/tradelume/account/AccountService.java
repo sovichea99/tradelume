@@ -76,6 +76,12 @@ public class AccountService {
 
 	/** Includes archived accounts. */
 	@Transactional(readOnly = true)
+	public List<Account> personal(UUID userId) {
+		return this.accounts.findByUserIdAndType(userId, AccountType.PERSONAL);
+	}
+
+	/** Includes archived accounts. */
+	@Transactional(readOnly = true)
 	public List<UUID> personalIds(UUID userId) {
 		return this.accounts.findIds(userId, AccountType.PERSONAL);
 	}

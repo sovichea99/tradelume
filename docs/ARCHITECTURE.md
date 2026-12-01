@@ -97,7 +97,7 @@ lot = (balance × riskPercent / 100) / (|entry - stopLoss| × 100)
 ```
 Round down to 0.01. Below 0.01, return 0 with a warning. Example: 10,000 at 1% with a 5.00 stop → **0.20 lot**.
 
-**Limits:** daily loss is today's net closed P/L against the limit. Trade count uses trades opened today, with the same cutoff rule.
+**Limits:** daily loss is today's net closed P/L against the limit. Trade count uses trades opened today, with the same cutoff rule. Both cover all personal accounts together, also archived ones; amounts in cents are divided by 100, because the loss limit is in dollars.
 
 ## Scale rules
 - Stateless backend (JWT); Redis for shared cache and ticks later

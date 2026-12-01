@@ -60,6 +60,12 @@ interface TradeRepository extends Repository<Trade, UUID>, JpaSpecificationExecu
 	@Query(nativeQuery = true, value = "UPDATE trades SET screenshot_key = :key WHERE id = :id AND user_id = :userId")
 	void setScreenshotKey(UUID id, UUID userId, @Nullable String key);
 
+	@Query("""
+			select count(t) from Trade t
+			where t.userId = :userId and t.accountId in :accountIds and t.deletedAt is null
+				and t.openedAt >= :from and t.openedAt < :to""")
+	long countOpened(UUID userId, Collection<UUID> accountIds, Instant from, Instant to);
+
 	/** Includes deleted trades. */
 	long countByUserIdAndAccountIdInAndCreatedAtGreaterThanEqual(UUID userId, Collection<UUID> accountIds, Instant from);
 

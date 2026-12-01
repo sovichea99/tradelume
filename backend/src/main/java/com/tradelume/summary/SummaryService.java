@@ -1,11 +1,14 @@
 package com.tradelume.summary;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.tradelume.common.Decimals;
@@ -44,6 +47,18 @@ public class SummaryService {
 					Decimals.trim(row.getBigDecimal("pnl")), row.getLong("trade_count"), row.getLong("wins"),
 					row.getLong("losses")))
 			.list();
+	}
+
+	/** The P/L of a day, for every account of the user that has closed trades on it. */
+	@Transactional(readOnly = true)
+	public Map<UUID, BigDecimal> pnlByAccount(UUID userId, LocalDate date) {
+		Map<UUID, BigDecimal> result = new HashMap<>();
+		this.jdbc.sql("SELECT account_id, pnl FROM daily_summaries WHERE user_id = ? AND date = ?")
+			.params(userId, date)
+			.query((row) -> {
+				result.put(row.getObject("account_id", UUID.class), row.getBigDecimal("pnl"));
+			});
+		return result;
 	}
 
 	/** Replaces all totals of a user. The caller holds the locks of all their accounts. */

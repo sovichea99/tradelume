@@ -18,6 +18,8 @@ interface AccountRepository extends Repository<Account, UUID> {
 
 	long countByUserIdAndTypeAndArchivedAtIsNull(UUID userId, AccountType type);
 
+	List<Account> findByUserIdAndType(UUID userId, AccountType type);
+
 	@Query("select a.id from Account a where a.userId = :userId and a.type = :type")
 	List<UUID> findIds(UUID userId, AccountType type);
 

@@ -55,6 +55,20 @@ export function useEquityCurve(accountId: string, from: string | undefined, enab
   });
 }
 
+/** Below the key of the trades, so that every change of a trade or of the settings also refreshes it. */
+export function useRiskStatus() {
+  return useQuery({
+    queryKey: [...queryKeys.trades, "risk"],
+    queryFn: api.riskStatus,
+    // At the latest when a new trading day starts.
+    refetchInterval: ({ state }) => {
+      if (!state.data) return false;
+      const untilNextDay = Date.parse(state.data.nextDayAt) - Date.now() + 1_000;
+      return Math.min(Math.max(untilNextDay, 5_000), 10 * 60_000);
+    },
+  });
+}
+
 export function useTrade(id: string) {
   return useQuery({ queryKey: queryKeys.trade(id), queryFn: () => api.trade(id) });
 }

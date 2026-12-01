@@ -5,7 +5,7 @@ Base path `/api/v1`. JSON. All endpoints need `Authorization: Bearer <token>` un
 ## Conventions
 - Decimals are strings (`"2650.50"`); timestamps are ISO-8601 UTC; ids are UUIDs
 - Lists: `?page=0&size=20` → `{ "items": [], "page": 0, "size": 20, "total": 0 }`
-- `accountId` is required on summary and analytics; on risk status it is optional and the default is all active accounts
+- `accountId` is required on summary and analytics
 - `from` and `to` are trading dates, both inclusive
 - Errors are `application/problem+json`:
 ```json
@@ -160,7 +160,7 @@ In `breakdown`, a trade with several setup tags counts in each one.
 | Method | Path | Notes |
 |---|---|---|
 | POST | /risk/lot-size | accountBalance, riskPercent, entryPrice, stopLoss |
-| GET | /risk/status?accountId= | today's loss and trade count against the limits |
+| GET | /risk/status | today's loss and trade count against the limits |
 
 Lot size: `POST /risk/lot-size` returns 200. It stores nothing.
 ```json
@@ -185,7 +185,14 @@ Lot size: `POST /risk/lot-size` returns 200. It stores nothing.
 | 100 | 1 | 2650.00 / 2645.00 | 0.00 | 1.00 | 0.00 | [BELOW_MIN_LOT] |
 | 1000000000 | 100 | 2650.00 / 2649.99 | 1000.00 | 1000000000.00 | 1000.00 | [ABOVE_MAX_LOT, HIGH_RISK] |
 
-The status response is defined in task 5.2.
+Risk status: `GET /risk/status` covers all personal accounts together, also archived ones, in dollars. Cents are divided by 100. Demo accounts do not count.
+```json
+{ "today": "2026-11-30", "nextDayAt": "2026-11-30T17:00:00Z", "pnl": "-210.00", "loss": "210.00",
+  "dailyLossLimit": "250.00", "lossLevel": "NEAR", "tradesToday": 3, "maxTradesPerDay": 5, "tradesLevel": "OK" }
+```
+- `pnl` is the net P/L of trades closed today; `loss` is its loss, `0.00` after a net win. `tradesToday` counts trades opened today, also closed ones. Deleted trades do not count
+- A level is OK, NEAR (from 80% of the limit) or REACHED (from 100%). Without a limit, the limit is null and the level is OK
+- `today` is the current trading date, `nextDayAt` is when the next one starts. Limits inform and never block a trade
 
 ## Price
 | Method | Path | Notes |

@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -76,6 +77,12 @@ public class TradeService {
 	@Transactional(readOnly = true)
 	public List<ClosedTrade> closed(UUID userId, UUID accountId, DateRange range) {
 		return this.trades.closed(userId, accountId, range.fromOrFirst(), range.toOrLast());
+	}
+
+	/** Trades opened from one moment until before another, open or closed by now. */
+	@Transactional(readOnly = true)
+	public long countOpened(UUID userId, Collection<UUID> accountIds, Instant from, Instant to) {
+		return accountIds.isEmpty() ? 0 : this.trades.countOpened(userId, accountIds, from, to);
 	}
 
 	/** The P/L of everything before the range. */

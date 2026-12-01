@@ -135,6 +135,19 @@ export type EquityCurve = { accountId: string; currency: Currency; startBalance:
 export type LotSizeInput = { accountBalance: string; riskPercent: string; entryPrice: string; stopLoss: string };
 export type LotSizeWarning = "BELOW_MIN_LOT" | "ABOVE_MAX_LOT" | "HIGH_RISK";
 export type LotSize = { lot: string; riskAmount: string; actualRisk: string; warnings: LotSizeWarning[] };
+export type LimitLevel = "OK" | "NEAR" | "REACHED";
+/** All personal accounts together, in dollars. */
+export type RiskStatus = {
+  today: string;
+  nextDayAt: string;
+  pnl: string;
+  loss: string;
+  dailyLossLimit: string | null;
+  lossLevel: LimitLevel;
+  tradesToday: number;
+  maxTradesPerDay: number | null;
+  tradesLevel: LimitLevel;
+};
 export type Page<T> = { items: T[]; page: number; size: number; total: number };
 type Used = { used: number; limit: number | null };
 export type Usage = { plan: "FREE" | "PRO"; tradesThisMonth: Used; personalAccounts: Used };
@@ -184,6 +197,7 @@ export const api = {
   month: (accountId: string, month?: string) => request<MonthSummary>("GET", `/summary/daily${toQuery({ accountId, month })}`),
   overview: (accountId: string, from?: string) => request<Overview>("GET", `/analytics/overview${toQuery({ accountId, from })}`),
   equityCurve: (accountId: string, from?: string) => request<EquityCurve>("GET", `/analytics/equity-curve${toQuery({ accountId, from })}`),
+  riskStatus: () => request<RiskStatus>("GET", "/risk/status"),
   lotSize: (input: LotSizeInput) => request<LotSize>("POST", "/risk/lot-size", input),
   trade: (id: string) => request<Trade>("GET", `/trades/${encodeURIComponent(id)}`),
   createTrade: (accountId: string, input: TradeFields) => request<Trade>("POST", "/trades", { ...input, accountId }),
