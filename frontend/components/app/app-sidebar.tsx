@@ -1,6 +1,6 @@
 "use client";
 
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronRight, PanelLeftClose } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -23,38 +23,42 @@ export function AppSidebar() {
   const toggle = collapsed ? "Expand sidebar" : "Collapse sidebar";
 
   return (
-    <aside
-      className={cn(
-        "sticky top-0 z-10 hidden h-dvh w-[4.75rem] shrink-0 flex-col gap-5 overflow-y-auto border-r bg-background/50 p-4 backdrop-blur-xl transition-[width] duration-300 motion-reduce:transition-none md:flex",
-        !collapsed && "xl:w-60",
-      )}
-    >
-      <div className={cn("flex shrink-0 gap-1", collapsed ? "flex-col" : "flex-col xl:flex-row")}>
-        <Link href="/dashboard" title="Tradelume" className={cn(ITEM, "min-w-0 flex-1 px-1.5")}>
+    <div className="sticky top-0 z-20 hidden h-dvh shrink-0 md:block">
+      {/* Outside of the part that scrolls, so that it can float over the edge, next to the logo. */}
+      <button
+        type="button"
+        title={toggle}
+        aria-label={toggle}
+        onClick={() => setSidebarCollapsed(!collapsed)}
+        className={cn(
+          "absolute z-10 flex items-center justify-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 max-xl:hidden",
+          collapsed ? "top-6 -right-3.5 size-7 rounded-full border bg-popover text-foreground shadow-md hover:border-gold hover:text-gold" : cn("top-4 right-4 size-11 rounded-xl", QUIET),
+        )}
+      >
+        {collapsed ? <ChevronRight aria-hidden className="size-4" /> : <PanelLeftClose aria-hidden className="size-5" />}
+      </button>
+      <aside
+        className={cn(
+          "flex h-full w-[4.75rem] flex-col gap-5 overflow-y-auto border-r bg-background/50 p-4 backdrop-blur-xl transition-[width] duration-300 motion-reduce:transition-none",
+          !collapsed && "xl:w-60",
+        )}
+      >
+        <Link href="/dashboard" title="Tradelume" className={cn(ITEM, "shrink-0 px-1.5", !collapsed && "xl:mr-12")}>
           <Logo className="size-8 shrink-0" />
           <span className={cn(label, "font-heading text-xl font-semibold tracking-tight")}>Tradelume</span>
         </Link>
-        <button
-          type="button"
-          title={toggle}
-          aria-label={toggle}
-          onClick={() => setSidebarCollapsed(!collapsed)}
-          className={cn(ITEM, QUIET, "w-11 shrink-0 justify-center px-0 max-xl:hidden")}
-        >
-          {collapsed ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
-        </button>
-      </div>
-      <AccountSwitcher className={cn("w-full shrink-0", onlyOpen)} />
-      <AccountSwitcher icon className={cn("shrink-0", onlyIcons)} />
-      <nav aria-label="Main" className="flex flex-col gap-1">
-        {MAIN_LINKS.map((link) => (
-          <Item key={link.href} link={link} label={label} />
-        ))}
-      </nav>
-      <div className="mt-auto flex flex-col gap-1">
-        <Item link={SETTINGS} label={label} />
-      </div>
-    </aside>
+        <AccountSwitcher className={cn("w-full shrink-0", onlyOpen)} />
+        <AccountSwitcher icon className={cn("shrink-0", onlyIcons)} />
+        <nav aria-label="Main" className="flex flex-col gap-1">
+          {MAIN_LINKS.map((link) => (
+            <Item key={link.href} link={link} label={label} />
+          ))}
+        </nav>
+        <div className="mt-auto flex flex-col gap-1">
+          <Item link={SETTINGS} label={label} />
+        </div>
+      </aside>
+    </div>
   );
 }
 
