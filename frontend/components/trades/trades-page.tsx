@@ -3,16 +3,17 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 import { LoadState } from "@/components/app/load-state";
+import { DateField } from "@/components/form/date-field";
 import { TradeList } from "@/components/trades/trade-list";
 import { UsageNote } from "@/components/trades/usage-note";
 import { buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ApiError } from "@/lib/api";
 import { useSelectedAccount } from "@/lib/accounts/selected";
-import { useAccounts, useMe, useTags, useTrades } from "@/lib/queries";
+import { useAccounts, useMe, useRiskStatus, useTags, useTrades } from "@/lib/queries";
 import { PAGE_SIZE, readFilter, withParam } from "@/lib/trades/filter";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,9 @@ export function TradesPage() {
   const account = useSelectedAccount();
   const filter = readFilter(params);
   const tags = useTags();
+  const status = useRiskStatus();
+  const [deviceDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const today = status.data?.today ?? deviceDay;
   const trades = useTrades({ ...filter, accountId: account?.id, size: PAGE_SIZE }, account !== undefined);
   const change = (name: string, value: string) => router.replace(withParam(params, name, value), { scroll: false });
   const filtered = Boolean(filter.status || filter.side || filter.from || filter.to || filter.tagId);
@@ -56,8 +60,8 @@ export function TradesPage() {
           <form className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap" onSubmit={(event) => event.preventDefault()} aria-label="Filter trades">
             <Filter label="Status" value={filter.status ?? ""} onChange={(value) => change("status", value)} options={[["", "Open and closed"], ["OPEN", "Open"], ["CLOSED", "Closed"]]} />
             <Filter label="Side" value={filter.side ?? ""} onChange={(value) => change("side", value)} options={[["", "Buy and sell"], ["BUY", "Buy"], ["SELL", "Sell"]]} />
-            <DateFilter label="From" value={filter.from ?? ""} max={filter.to} onChange={(value) => change("from", value)} />
-            <DateFilter label="To" value={filter.to ?? ""} min={filter.from} onChange={(value) => change("to", value)} />
+            <DateField label="From" value={filter.from ?? ""} today={today} range={filter} max={filter.to} onChange={(value) => change("from", value)} />
+            <DateField label="To" value={filter.to ?? ""} today={today} range={filter} min={filter.from} onChange={(value) => change("to", value)} />
             {tags.data && tags.data.length > 0 && (
               <Filter
                 label="Tag"
@@ -114,25 +118,6 @@ function Filter({ label, value, onChange, options }: { label: string; value: str
           </option>
         ))}
       </NativeSelect>
-    </label>
-  );
-}
-
-function DateFilter({ label, value, min, max, onChange }: { label: string; value: string; min?: string; max?: string; onChange: (value: string) => void }) {
-  return (
-    <label className="flex min-w-0 flex-col gap-1.5 text-sm text-muted-foreground">
-      {label}
-      <Input
-        key={value}
-        type="date"
-        defaultValue={value}
-        min={min ?? "2000-01-01"}
-        max={max ?? "2100-12-31"}
-        className="h-10 text-foreground"
-        // While a date is being typed, the year passes through values like 0002.
-        onBlur={(event) => event.target.validity.valid && event.target.value !== value && onChange(event.target.value)}
-        onChange={(event) => event.target.validity.valid && event.target.value >= "2000" && onChange(event.target.value)}
-      />
     </label>
   );
 }

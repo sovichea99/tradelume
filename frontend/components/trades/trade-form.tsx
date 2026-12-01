@@ -4,9 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useId, useLayoutEffect } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useController, useForm, useWatch, type Control } from "react-hook-form";
 
 import { ChoiceField } from "@/components/form/choice-field";
+import { DateTimeField } from "@/components/form/date-time-field";
 import { SaveRow } from "@/components/form/save-row";
 import { SelectField } from "@/components/form/select-field";
 import { TextField } from "@/components/form/text-field";
@@ -88,7 +89,6 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
     else save.mutate({ values, openedAt, closedAt });
   });
 
-  const zone = `Time in ${timezone.replaceAll("_", " ")}.`;
   const price = { inputMode: "decimal", autoComplete: "off" } as const;
   const closedField = form.register("closed", {
     onChange: (event: { target: { checked: boolean } }) => {
@@ -107,7 +107,7 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
               <TextField id={`${id}-entry`} label="Entry price" {...price} placeholder="2650.00" error={errors.entryPrice?.message} {...form.register("entryPrice")} />
               <TextField id={`${id}-sl`} label="Stop loss" {...price} placeholder="Optional" error={errors.stopLoss?.message} {...form.register("stopLoss")} />
               <TextField id={`${id}-tp`} label="Take profit" {...price} placeholder="Optional" error={errors.takeProfit?.message} {...form.register("takeProfit")} />
-              <TextField id={`${id}-opened`} label="Opened" type="datetime-local" step="1" hint={zone} error={errors.openedAt?.message} {...form.register("openedAt")} />
+              <MomentField control={form.control} name="openedAt" id={`${id}-opened`} label="Opened" timezone={timezone} />
               <TextField
                 id={`${id}-fees`}
                 label={`Fees (${UNIT[account.currency]})`}
@@ -128,7 +128,7 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
               {closed && (
                 <div className="grid gap-6 motion-safe:animate-rise @md/field-group:grid-cols-2">
                   <TextField id={`${id}-exit`} label="Exit price" {...price} placeholder="2655.50" error={errors.exitPrice?.message} {...form.register("exitPrice")} />
-                  <TextField id={`${id}-closed`} label="Closed" type="datetime-local" step="1" hint={zone} error={errors.closedAt?.message} {...form.register("closedAt")} />
+                  <MomentField control={form.control} name="closedAt" id={`${id}-closed`} label="Closed" timezone={timezone} />
                 </div>
               )}
             </div>
@@ -160,5 +160,21 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
         </SaveRow>
       </FieldGroup>
     </form>
+  );
+}
+
+function MomentField({ control, name, timezone, ...props }: { control: Control<Values>; name: "openedAt" | "closedAt"; id: string; label: string; timezone: string }) {
+  const { field, fieldState } = useController({ control, name });
+  return (
+    <DateTimeField
+      {...props}
+      timezone={timezone}
+      hint={`Time in ${timezone.replaceAll("_", " ")}.`}
+      value={field.value}
+      error={fieldState.error?.message}
+      onChange={field.onChange}
+      onBlur={field.onBlur}
+      buttonRef={field.ref}
+    />
   );
 }
