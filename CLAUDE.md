@@ -7,7 +7,7 @@ The folder, database and Compose project are still called `gold-tracker` / `gold
 - Backend: Spring Boot 4 (latest stable 4.x), Java 21, Maven, PostgreSQL, Flyway, JWT
 - Frontend: Next.js (App Router), TypeScript, Tailwind, shadcn/ui, TanStack Query
 - Chart: TradingView Lightweight Charts
-- Infra: Docker Compose, Nginx, GitHub Actions
+- Infra: Docker Compose for development; Jenkins, Docker Hub, Argo CD, k3s and Terraform on AWS (`docs/DEVOPS.md`)
 
 ## Docs (read the relevant one before working on that area)
 - `docs/PRD.md`: scope, features, what is out of scope

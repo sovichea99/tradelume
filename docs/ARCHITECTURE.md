@@ -12,7 +12,7 @@ Next.js clients (many users)
 
 Next.js ←── REST /api/v1 ──→ Spring Boot ←── JPA ──→ PostgreSQL
 ```
-In production Nginx serves everything from one origin: `/` → Next.js, `/api` and `/ws` → Spring Boot.
+In production Traefik (DEVOPS.md) serves everything from one origin: `/` → Next.js, `/api` and `/ws` → Spring Boot.
 In development Next.js rewrites `/api` to the backend, so the auth cookie stays same-origin; the WebSocket connects directly.
 
 ## Backend modules (`com.tradelume`)

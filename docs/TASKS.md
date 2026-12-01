@@ -43,11 +43,16 @@ One item per session. Tick it when tests pass.
 - [x] 5.3 Tags, emotion and rating
 - [x] 5.4 Breakdown analytics (session, weekday, hour, setup)
 
-## Deployment
-- [ ] 6.1 Backend (temurin 21 JRE, layered jar) and frontend Dockerfiles
-- [ ] 6.2 Compose services for backend, frontend and Nginx (WebSocket upgrade, TLS; trust the forwarded client IP only from Nginx, the auth rate limits depend on it)
-- [ ] 6.3 Database backups and a tested restore
-- [ ] 6.4 Health checks, structured logs
+## Deployment (DEVOPS.md)
+- [ ] D1 Backend (temurin 21 JRE, layered jar) and frontend Dockerfiles; compose test with a proxy for `/api` and `/ws`
+- [ ] D1 Health checks, structured logs
+- [ ] D2 Terraform: state bucket, network, firewall, k3s server, budget alerts
+- [ ] D3 Argo CD and the GitOps repository
+- [ ] D4 Registration can be closed
+- [ ] D4 First deployment: HTTPS, Sealed Secrets; trust the forwarded client address only from Traefik, the auth rate limits depend on it
+- [ ] D5 Jenkins server and pipeline: test, build, scan, smoke test, push
+- [ ] D6 Jenkins updates the GitOps repository
+- [ ] D7 Backups of the database and uploads, a tested restore, rollback drill, destroy and rebuild
 
 ## Later
 - [ ] Demo trading: settle first whether the price provider allows saving fill prices (PRICE_PROVIDERS.md)
