@@ -197,10 +197,10 @@ export function ChartPage() {
               </div>
             )}
             {/* On the chart, so that the chart never moves below the pointer. */}
-            <div role="status" className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center px-4">
+            <div role="status" className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center px-4 sm:top-20">
               {shown && (tool || selected) && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-popover px-3 py-1.5 text-sm ring-1 ring-foreground/10">
-                  {tool ? HINTS[tool] : "Drag the line or its ends to change it."}
+                  {tool ? HINTS[tool] : <span className="max-sm:sr-only">Drag the line or its ends to change it.</span>}
                   {!tool && selected && (
                     <Button variant="destructive" className="pointer-events-auto" title="Delete the line (Delete key)" onClick={() => erase(selected)}>
                       <X aria-hidden />
