@@ -8,7 +8,7 @@ class JwtConfigTests {
 
 	@Test
 	void rejectsShortSecretWithoutPrintingIt() {
-		AuthProperties properties = new AuthProperties("short-secret", null, null, true, null);
+		AuthProperties properties = new AuthProperties("short-secret", null, null, true, true, null);
 
 		assertThatIllegalStateException().isThrownBy(() -> JwtConfig.key(properties))
 			.withMessageContaining("JWT_SECRET")

@@ -206,7 +206,7 @@ class AuthTests extends IntegrationTest {
 		Instant now = Instant.now();
 		JwtEncoder otherKey = NimbusJwtEncoder
 			.withSecretKey(JwtConfig.key(new AuthProperties("another-secret-with-at-least-32-bytes-0123",
-					null, null, true, null)))
+					null, null, true, true, null)))
 			.algorithm(MacAlgorithm.HS256)
 			.build();
 

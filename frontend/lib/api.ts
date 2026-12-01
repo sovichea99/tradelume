@@ -8,6 +8,7 @@ export type ErrorCode =
   | "MALFORMED_REQUEST"
   | "UNAUTHORIZED"
   | "PLAN_LIMIT_REACHED"
+  | "REGISTRATION_CLOSED"
   | "NOT_FOUND"
   | "CONFLICT"
   | "RATE_LIMITED"

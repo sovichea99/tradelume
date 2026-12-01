@@ -6,8 +6,8 @@ import org.springframework.http.HttpStatusCode;
 /** Error codes of the API contract (docs/API.md). */
 public enum ErrorCode {
 
-	VALIDATION_ERROR, MALFORMED_REQUEST, UNAUTHORIZED, PLAN_LIMIT_REACHED, NOT_FOUND, CONFLICT, RATE_LIMITED,
-	INTERNAL_ERROR;
+	VALIDATION_ERROR, MALFORMED_REQUEST, UNAUTHORIZED, PLAN_LIMIT_REACHED, REGISTRATION_CLOSED, NOT_FOUND, CONFLICT,
+	RATE_LIMITED, INTERNAL_ERROR;
 
 	static ErrorCode fromStatus(HttpStatusCode status) {
 		if (status.is5xxServerError()) {

@@ -21,7 +21,9 @@ COPY --from=build /src/layers/dependencies/ ./
 COPY --from=build /src/layers/spring-boot-loader/ ./
 COPY --from=build /src/layers/snapshot-dependencies/ ./
 COPY --from=build /src/layers/application/ ./
+# Registration stays closed unless the deployment opens it.
 ENV UPLOAD_DIR=/data/uploads \
+    REGISTRATION_OPEN=false \
     LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
 USER 10001:10001

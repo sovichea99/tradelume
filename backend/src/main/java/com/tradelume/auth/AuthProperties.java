@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("app.auth")
 record AuthProperties(String jwtSecret, Duration accessTtl, Duration refreshTtl, boolean cookieSecure,
-		RateLimits rateLimits) {
+		boolean registrationOpen, RateLimits rateLimits) {
 
 	record RateLimits(Limit login, Limit register, Limit refresh) {
 	}

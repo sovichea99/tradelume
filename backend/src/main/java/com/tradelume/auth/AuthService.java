@@ -37,6 +37,10 @@ class AuthService {
 	}
 
 	Session register(RegisterRequest request) {
+		if (!this.properties.registrationOpen()) {
+			throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.REGISTRATION_CLOSED,
+					"Registration is closed. If you have an account, log in.");
+		}
 		User user = this.users.create(request.email(), this.passwordEncoder.encode(request.password()),
 				request.displayName());
 		return session(user, this.refreshTokens.startFamily(user.getId()));

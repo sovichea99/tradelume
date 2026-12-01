@@ -18,6 +18,7 @@ Base path `/api/v1`. JSON. All endpoints need `Authorization: Bearer <token>` un
 | 400, 405, 406, 413, 415 | `MALFORMED_REQUEST` | Unreadable body, or wrong method, media type or size |
 | 401 | `UNAUTHORIZED` | Missing or expired token |
 | 403 | `PLAN_LIMIT_REACHED` | Plan limit reached |
+| 403 | `REGISTRATION_CLOSED` | This server takes no new users |
 | 404 | `NOT_FOUND` | Not found, or belongs to another user; also an unknown API version |
 | 409 | `CONFLICT` | Duplicate, or stale `version` |
 | 429 | `RATE_LIMITED` | Rate limited |
@@ -35,7 +36,7 @@ In development, Swagger UI is at `/swagger-ui.html` on the backend. It is off in
 | POST | /auth/logout | refresh cookie | 204, cookie cleared |
 
 - `email` is case-insensitive, up to 254 characters. `password` is at least 8 characters and at most 72 bytes in UTF-8. `displayName` is 1-100 characters
-- Register returns 409 for an email that is already registered. Login returns the same 401 for an unknown email and a wrong password
+- Register returns 409 for an email that is already registered. While registration is closed it returns 403 `REGISTRATION_CLOSED` for every valid body, whether the email is registered or not. Login returns the same 401 for an unknown email and a wrong password
 - The cookie is `refresh_token`: HttpOnly, SameSite=Strict, Secure in production, path `/api/v1/auth`. Each token works once; using an old one returns 401 and revokes the whole family
 - Logout always returns 204, also without a valid cookie
 - Limits per client IP (IPv6: per /64): login 10 per minute, register 5 per hour, refresh 30 per minute. 429 has a `Retry-After` header in seconds

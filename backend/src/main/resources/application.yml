@@ -20,7 +20,13 @@ spring:
       hibernate.jdbc.time_zone: UTC
 
 server:
+  # Off, because Spring would otherwise trust X-Forwarded-For by itself in Kubernetes.
+  forward-headers-strategy: none
   tomcat:
+    remoteip:
+      # Behind a proxy only: the header with the client address, one that clients can't set themselves, because the
+      # rate limits depend on it. A name alone turns it on, so it is empty by default.
+      remote-ip-header: ${CLIENT_IP_HEADER:}
     # Reads the rest of a refused upload, so that the client gets the answer instead of a broken connection.
     max-swallow-size: 20MB
 
@@ -43,6 +49,7 @@ app:
     access-ttl: ${JWT_ACCESS_TTL:15m}
     refresh-ttl: ${JWT_REFRESH_TTL:30d}
     cookie-secure: true
+    registration-open: ${REGISTRATION_OPEN:true}
     rate-limits:
       login: { requests: 10, period: 1m }
       register: { requests: 5, period: 1h }

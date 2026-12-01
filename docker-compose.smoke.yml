@@ -30,6 +30,8 @@ services:
       JWT_SECRET: ${SMOKE_SECRET}
       PRICE_PROVIDER: fake
       APP_ORIGIN: http://localhost:8088
+      REGISTRATION_OPEN: "true"
+      CLIENT_IP_HEADER: CF-Connecting-IP
     depends_on:
       postgres:
         condition: service_healthy
