@@ -37,7 +37,7 @@ Help traders record trades, see daily profit or loss, control risk and watch the
 
 ## Out of scope
 - Real orders, real money, or connecting to a broker
-- Trading signals or financial advice
+- Trading signals or financial advice. The chart may mark patterns (indicators, ICT) without advice to buy or sell
 - Native mobile apps
 - For the MVP: partial closes, pending orders, currencies other than USD and US cents
 

@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 import { ChartTools } from "@/components/chart/chart-tools";
+import { IctStatus } from "@/components/chart/ict-status";
 import { ChartNotice } from "@/components/chart/chart-notice";
 import { LoadState } from "@/components/app/load-state";
 import { LotSizeCalculator } from "@/components/risk/lot-size-calculator";
@@ -14,6 +15,7 @@ import { api, type PriceUpdate, type Timeframe } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { TIMEFRAMES } from "@/lib/price/bars";
 import { drawingsKey, MAX_DRAWINGS, parseDrawings, type Drawing, type Tool } from "@/lib/price/drawings";
+import { NOTHING, parseIct, type Analysis } from "@/lib/price/ict";
 import { parseIndicators } from "@/lib/price/indicators";
 import { retryPrices, usePrices, type PriceState } from "@/lib/price/socket";
 import { useMe } from "@/lib/queries";
@@ -60,6 +62,16 @@ export function ChartPage() {
   useLayoutEffect(() => () => setExpanded(false), []);
   const [indicators, setIndicators] = useStored("tradelume-indicators", parseIndicators);
   const [drawings, setDrawings] = useStored(drawingsKey(me.data?.id ?? "", SYMBOL), parseDrawings);
+  const [ict, setIct] = useStored("tradelume-ict", parseIct);
+  const [analysis, setAnalysis] = useState<Analysis>(NOTHING);
+  // The server has them in memory, so reading them again costs no request to the provider.
+  const quarters = useQuery({
+    queryKey: ["quarters", prices.epoch],
+    queryFn: () => api.candles("15m"),
+    enabled: prices.epoch > 0 && ict.length > 0,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: false,
+  });
   const [tool, setTool] = useState<Tool | null>(null);
 
   const [chosen, setSelected] = useState<Drawing | null>(null);
@@ -161,6 +173,8 @@ export function ChartPage() {
             <ChartTools
               indicators={indicators}
               onIndicators={setIndicators}
+              ict={ict}
+              onIct={setIct}
               tool={tool}
               onTool={(next) => {
               setTool(next);
@@ -193,6 +207,9 @@ export function ChartPage() {
                 selected={selected}
                 onSelect={setSelected}
                 onChange={change}
+                ict={ict}
+                quarters={quarters.data}
+                onAnalysis={setAnalysis}
                 className="size-full"
               />
             ) : (
@@ -205,6 +222,9 @@ export function ChartPage() {
               {shown && !tool && selected && <span className="sr-only">Selected. Drag it or its points to change it. Delete removes it.</span>}
             </p>
           </div>
+          {ict.includes("setup") && shown && me.data && (
+            <IctStatus analysis={analysis} timezone={me.data.timezone} intraday={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds <= 3_600} />
+          )}
           <p className="text-xs text-muted-foreground">
             {me.data && `Bid prices. Times in ${me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. `}
             <ChartNotice />

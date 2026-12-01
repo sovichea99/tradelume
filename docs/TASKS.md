@@ -55,6 +55,10 @@ One item per session. Tick it when tests pass.
 - [ ] D6 Jenkins updates the GitOps repository
 - [ ] D7 Backups of the database and uploads, a tested restore, rollback drill, destroy and rebuild
 
+## Chart
+- [x] Indicators, drawing tools, expanded chart
+- [x] ICT patterns: sessions, levels and sweeps, fair value gaps, structure shifts, setups. Not tested for profit
+
 ## Later
 - [ ] Demo trading: settle first whether the price provider allows saving fill prices (PRICE_PROVIDERS.md)
 - [ ] Demo trading: Open and close demo trades at the live bid/ask (server-side fill, stale and closed-market checks, idempotent requests) + tests

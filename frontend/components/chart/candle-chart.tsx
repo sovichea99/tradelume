@@ -18,10 +18,12 @@ import {
 import { useEffect, useRef } from "react";
 
 import { DrawingLayer } from "@/components/chart/drawing-layer";
+import { IctLayer } from "@/components/chart/ict-layer";
 import { useLineEditing } from "@/components/chart/use-line-editing";
 import type { Candle, PriceUpdate } from "@/lib/api";
 import { mergeMinute, toBar, type Bar } from "@/lib/price/bars";
 import { cornersOf, isArea, samePoint, type Drawing, type Point, type Tool } from "@/lib/price/drawings";
+import { analyze, NOTHING, type Analysis, type IctId } from "@/lib/price/ict";
 import { plotsOf, type IndicatorId, type Plot } from "@/lib/price/indicators";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +48,10 @@ type Props = {
   selected: Drawing | null;
   onSelect: (drawing: Drawing | null) => void;
   onChange: (before: Drawing, after: Drawing) => void;
+  ict: IctId[];
+  /** Candles of 15 minutes, for the levels. */
+  quarters: Candle[] | undefined;
+  onAnalysis: (analysis: Analysis) => void;
   className?: string;
 };
 
@@ -55,13 +61,14 @@ const PALE = "rgba(195, 207, 199, 0.45)";
 type PlotSeries = ISeriesApi<"Line"> | ISeriesApi<"Histogram">;
 
 /** Rising candles are solid, falling candles are hollow, so color is never the only signal. */
-export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, selected, onSelect, onChange, className }: Props) {
+export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, selected, onSelect, onChange, ict, quarters, onAnalysis, className }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const ask = useRef<IPriceLine | null>(null);
   const bars = useRef<Bar[]>([]);
   const layer = useRef<DrawingLayer | null>(null);
+  const ictLayer = useRef<IctLayer | null>(null);
   const plotted = useRef(new Map<string, PlotSeries>());
   const hovered = useRef<Time | undefined>(undefined);
   const legend = useRef<HTMLUListElement>(null);
@@ -89,10 +96,13 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
     });
     layer.current = new DrawingLayer();
     series.current.attachPrimitive(layer.current);
+    ictLayer.current = new IctLayer();
+    series.current.attachPrimitive(ictLayer.current);
     const known = plotted.current;
     return () => {
       known.clear();
       layer.current = null;
+      ictLayer.current = null;
       created.remove();
       chart.current = null;
       series.current = null;
@@ -263,6 +273,15 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
     if (ask.current) ask.current.applyOptions({ price });
     else ask.current = series.current.createPriceLine({ price, color: HOLLOW, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "Ask" });
   }, [update, candles, seconds, indicators]);
+
+  // Again for each new candle, when the one before is closed.
+  const newest = update?.candle ? Math.floor(Date.parse(update.candle.time) / 1000 / seconds) : 0;
+  useEffect(() => {
+    const analysis = ict.length === 0 ? NOTHING : analyze(bars.current, seconds, (quarters ?? []).map(toBar), Date.now() / 1000);
+    ictLayer.current?.set(analysis, ict, bars.current.map(({ time }) => time), seconds);
+    onAnalysis(analysis);
+  }, [candles, quarters, seconds, ict, newest, onAnalysis]);
+  useEffect(() => () => onAnalysis(NOTHING), [onAnalysis]);
 
   return (
     <div className={cn("relative isolate", className)}>
