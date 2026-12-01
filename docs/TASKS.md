@@ -46,10 +46,11 @@ One item per session. Tick it when tests pass.
 ## Deployment (DEVOPS.md)
 - [ ] D1 Backend (temurin 21 JRE, layered jar) and frontend Dockerfiles; compose test with a proxy for `/api` and `/ws`
 - [ ] D1 Health checks, structured logs
-- [ ] D2 Terraform: state bucket, network, firewall, k3s server, budget alerts
-- [ ] D3 Argo CD and the GitOps repository
+- [x] k3s, Argo CD and Cloudflare Tunnel on a server made by hand
+- [ ] D2 Terraform: take over the server, network and firewall; state bucket, budget alerts
+- [ ] D3 The GitOps repository, connected to Argo CD
 - [ ] D4 Registration can be closed
-- [ ] D4 First deployment: HTTPS, Sealed Secrets; trust the forwarded client address only from Traefik, the auth rate limits depend on it
+- [ ] D4 First deployment: Sealed Secrets; trust the forwarded client address only from Traefik and cloudflared, the auth rate limits depend on it
 - [ ] D5 Jenkins server and pipeline: test, build, scan, smoke test, push
 - [ ] D6 Jenkins updates the GitOps repository
 - [ ] D7 Backups of the database and uploads, a tested restore, rollback drill, destroy and rebuild

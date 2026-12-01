@@ -13,7 +13,7 @@ git push → GitHub: tradelume
              ▼
            GitHub: tradelume-gitops ← Argo CD watches it and updates k3s
              ▼
-           k3s: Traefik + HTTPS → frontend, backend → PostgreSQL
+           k3s: Cloudflare Tunnel (HTTPS) → Traefik → frontend, backend → PostgreSQL
 ```
 Jenkins has no access to the cluster. Reverting the GitOps commit rolls the app back, but not a database migration.
 
@@ -26,7 +26,7 @@ Jenkins has no access to the cluster. Reverting the GitOps commit rolls the app 
 
 ## Images
 - One private Docker Hub repository, tags `backend-<commit>` and `frontend-<commit>`. Never `latest`.
-- ARM64, the same as the Mac and the AWS `t4g` servers.
+- `linux/amd64`: the server is x86. The Mac is ARM, so Jenkins builds the images that are deployed.
 - Multi-stage builds, not run as root, no secrets inside.
 - The frontend must not depend on one environment: `BACKEND_URL` and `NEXT_PUBLIC_WS_URL` are fixed when it is built. Leave `NEXT_PUBLIC_WS_URL` empty, so that the browser uses the origin of the page. Traefik sends `/api` and `/ws` to the backend, and the rest to the frontend.
 
@@ -44,7 +44,7 @@ The tests need Docker, which amounts to root on that server, so Jenkins runs on 
 | Part | Choice |
 |---|---|
 | Web entry | Traefik, included in k3s |
-| HTTPS | cert-manager with Let's Encrypt |
+| HTTPS | Cloudflare Tunnel (`cloudflared`), host `tradelume.sovicheadev.site`. No open web ports, no cert-manager |
 | Backend | Exactly 1 replica, strategy Recreate: one price feed, rate limits in memory |
 | Frontend | 1 replica |
 | PostgreSQL | 1 replica with its own volume |
@@ -52,18 +52,24 @@ The tests need Docker, which amounts to root on that server, so Jenkins runs on 
 | Secrets | Sealed Secrets |
 | Backups | Nightly database and uploads to S3, with a tested restore |
 
-Rate limits use the client address. Trust the forwarded address only from Traefik.
+Rate limits use the client address. Behind the tunnel every visitor has the same address, so read the forwarded one, and trust it only from Traefik and cloudflared.
 A migration must also work with the previous app version.
 
 ## AWS (ap-southeast-1)
-- One `t4g.medium` for k3s (80 and 443 open), one for Jenkins (webhook only, stopped when idle).
+- One x86 server for k3s (about 8 GB, made by hand on 2026-12-01, no web ports open), one for Jenkins (stopped when idle). The free plan has no `t4g.medium`.
 - Public subnet with a strict firewall; no NAT gateway, load balancer, EKS or RDS.
-- Login with SSM Session Manager, no open SSH. One small IAM role per server.
+- Login with SSM Session Manager, no open SSH (for now SSH from the owner's address only). One small IAM role per server.
 - Terraform state in a private S3 bucket with `use_lockfile`. It can contain secrets, so never in Git.
 - Terraform makes the servers, network, DNS, backup storage and budget alerts, and installs k3s and Argo CD once. The app belongs to Argo CD.
 - The owner runs `terraform apply` after reading the plan. Keys are never pasted into a chat or committed.
 
-Estimate per month: about $75 always on, $43 with Jenkins only when building, $12 for practice only (66 hours). Domain, traffic and S3 are extra. Check prices again before D2.
+The AWS account runs on free credits. Check the prices of the chosen sizes, and stop servers when idle.
+
+## Installed on k3s
+| What | Chart |
+|---|---|
+| Argo CD v3.6.3 | `argo/argo-cd` 10.20.2, without dex and notifications. Reached by SSH tunnel only |
+| cloudflared 2026.11.2 | `cloudflare/cloudflare-tunnel-remote` 0.1.2. Replace it with a Deployment and a Sealed Secret for GitOps |
 
 ## Before AWS
 - MFA for root, and no daily work as root
@@ -74,7 +80,3 @@ Estimate per month: about $75 always on, $43 with Jenkins only when building, $1
 - Registration can be closed. Tiingo's free plan is for the owner only; anything public runs on `PRICE_PROVIDER=fake`.
 - The code is in a private GitHub repository.
 - GitHub Actions are turned off once Jenkins works.
-
-## Open questions
-- Is the AWS account new (credits) or older?
-- Which domain name?
