@@ -48,7 +48,7 @@ One item per session. Tick it when tests pass.
 - [x] D1 Health checks, structured logs
 - [x] k3s, Argo CD and Cloudflare Tunnel on a server made by hand
 - [ ] D2 Terraform: take over the server, network and firewall; state bucket, budget alerts
-- [ ] D3 The GitOps repository, connected to Argo CD
+- [x] D3 The GitOps repository, connected to Argo CD
 - [x] D4 Registration can be closed; the client address is read behind Cloudflare
 - [ ] D4 First deployment: Sealed Secrets, `CLIENT_IP_HEADER=CF-Connecting-IP`, registration opened only for the owner
 - [ ] D5 Jenkins server and pipeline: test, build, scan, smoke test, push
