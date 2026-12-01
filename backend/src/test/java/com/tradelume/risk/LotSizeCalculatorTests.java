@@ -1,14 +1,18 @@
 package com.tradelume.risk;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 
 import com.tradelume.common.error.ApiException;
 import com.tradelume.risk.LotSizeCalculator.LotSize;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -61,6 +65,63 @@ class LotSizeCalculatorTests {
 		}
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "2", "2.0", "2.00" })
+	void twoPercentIsNotHighWhateverItsScale(BigDecimal riskPercent) {
+		assertThat(LotSizeCalculator
+			.calculate(new BigDecimal("1000"), riskPercent, new BigDecimal("2650.00"), new BigDecimal("2645.00"))
+			.warnings()).isEmpty();
+	}
+
+	@Test
+	void theLotComesFromTheExactRisk() {
+		// 10.005 is shown as 10.01, which would buy 0.01 lot at a 10.01 stop and lose more than 10.005
+		assertThat(LotSizeCalculator.calculate(new BigDecimal("1000.5"), BigDecimal.ONE, new BigDecimal("2650.00"),
+				new BigDecimal("2639.99")))
+			.isEqualTo(new LotSize(new BigDecimal("0.00"), new BigDecimal("10.01"), new BigDecimal("0.00"),
+					List.of(LotSizeWarning.BELOW_MIN_LOT)));
+	}
+
+	@Test
+	void takesTheLargestLotThatFitsTheRisk() {
+		BigDecimal step = new BigDecimal("0.01");
+		BigDecimal maxLot = new BigDecimal("1000.00");
+		Random random = new Random(51);
+		for (int i = 0; i < 20_000; i++) {
+			BigDecimal balance = anyMagnitude(random, 14, 5);
+			BigDecimal riskPercent = anyMagnitude(random, 4, 2);
+			BigDecimal entry = BigDecimal.valueOf(random.nextLong(100_000, 1_000_000_000L), 5);
+			BigDecimal distance = anyMagnitude(random, 8, 5);
+			BigDecimal below = entry.subtract(distance);
+			BigDecimal stop = (random.nextBoolean() && below.signum() > 0) ? below : entry.add(distance);
+			String input = balance + " " + riskPercent + "% " + entry + " / " + stop;
+
+			LotSize size = LotSizeCalculator.calculate(balance, riskPercent, entry, stop);
+
+			BigDecimal risk = balance.multiply(riskPercent).movePointLeft(2);
+			BigDecimal lossPerLot = entry.subtract(stop).abs().movePointRight(2);
+			BigDecimal loss = size.lot().multiply(lossPerLot);
+			assertThat(size.lot().scale()).as(input).isEqualTo(2);
+			assertThat(loss).as(input).isLessThanOrEqualTo(risk);
+			assertThat(size.riskAmount()).as(input).isEqualTo(risk.setScale(2, RoundingMode.HALF_UP));
+			assertThat(size.actualRisk()).as(input).isEqualTo(loss.setScale(2, RoundingMode.HALF_UP));
+			assertThat(size.actualRisk()).as(input).isLessThanOrEqualTo(size.riskAmount());
+			if (size.warnings().contains(LotSizeWarning.ABOVE_MAX_LOT)) {
+				assertThat(size.lot()).as(input).isEqualTo(maxLot);
+				assertThat(maxLot.add(step).multiply(lossPerLot)).as(input).isLessThanOrEqualTo(risk);
+			}
+			else {
+				assertThat(size.lot()).as(input).isLessThanOrEqualTo(maxLot);
+				assertThat(size.lot().add(step).multiply(lossPerLot)).as(input).isGreaterThan(risk);
+			}
+			assertThat(size.warnings().contains(LotSizeWarning.BELOW_MIN_LOT)).as(input)
+				.isEqualTo(size.lot().signum() == 0);
+			assertThat(size.warnings().contains(LotSizeWarning.HIGH_RISK)).as(input)
+				.isEqualTo(riskPercent.compareTo(BigDecimal.TWO) > 0);
+			assertThat(size.warnings()).as(input).doesNotHaveDuplicates().isSortedAccordingTo(Comparator.naturalOrder());
+		}
+	}
+
 	@Test
 	void stopAtTheEntryIsInvalid() {
 		assertThatExceptionOfType(ApiException.class)
@@ -68,6 +129,12 @@ class LotSizeCalculatorTests {
 					new BigDecimal("2650.00"), new BigDecimal("2650")))
 			.satisfies((ex) -> assertThat(ex.getErrors()).singleElement()
 				.satisfies((error) -> assertThat(error.field()).isEqualTo("stopLoss")));
+	}
+
+	/** Small values are as likely as large ones, so that the rounding of small amounts is reached. */
+	private static BigDecimal anyMagnitude(Random random, int maxDigits, int scale) {
+		long bound = BigDecimal.ONE.movePointRight(random.nextInt(1, maxDigits + 1)).longValueExact();
+		return BigDecimal.valueOf(random.nextLong(1, bound), scale);
 	}
 
 	private static List<LotSizeWarning> warnings(String names) {
