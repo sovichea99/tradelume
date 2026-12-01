@@ -21,7 +21,7 @@ import { DrawingLayer } from "@/components/chart/drawing-layer";
 import { useLineEditing } from "@/components/chart/use-line-editing";
 import type { Candle, PriceUpdate } from "@/lib/api";
 import { mergeMinute, toBar, type Bar } from "@/lib/price/bars";
-import { samePoint, type Drawing, type Point, type Tool } from "@/lib/price/drawings";
+import { cornersOf, isArea, samePoint, type Drawing, type Point, type Tool } from "@/lib/price/drawings";
 import { plotsOf, type IndicatorId, type Plot } from "@/lib/price/indicators";
 import { cn } from "@/lib/utils";
 
@@ -200,7 +200,8 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
       if (tool === "erase") layer.current?.mark(event.point && event.paneIndex === 0 ? layer.current.find(event.point) : -1);
       else if (points.length > 0) {
         const next = pointOfEvent(event);
-        layer.current?.setDraft(next ? [...points, next] : points);
+        if (!next) layer.current?.setDraft(points);
+        else layer.current?.setDraft(tool === "rectangle" ? cornersOf({ type: "rectangle", from: points[0], to: next }) : [...points, next]);
       }
     };
     const onClick = (event: MouseEventParams) => {
@@ -211,7 +212,9 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
         if (drawing) onErase(drawing);
       } else if (tool === "horizontal") onDraw({ type: "horizontal", price: point.price });
       // A double click is not another point.
-      else if (!points.some((other) => samePoint(point, other))) {
+      else if (tool === "rectangle" && points.length > 0) {
+        if (isArea(points[0], point)) onDraw({ type: "rectangle", from: points[0], to: point });
+      } else if (!points.some((other) => samePoint(point, other))) {
         points = [...points, point];
         const [first, second, third] = points;
         if (tool === "trend" && second) onDraw({ type: "trend", from: first, to: second });

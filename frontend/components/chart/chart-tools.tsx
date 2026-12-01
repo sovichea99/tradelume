@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartSpline, Eraser, Maximize, Minimize, Minus, Trash2, TrendingUp, Triangle, type LucideIcon } from "lucide-react";
+import { ChartSpline, Eraser, Maximize, Minimize, Minus, RectangleHorizontal, Trash2, TrendingUp, Triangle, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,12 @@ import { INDICATORS, type IndicatorId } from "@/lib/price/indicators";
 const TOOLS: { tool: Tool; label: string; icon: LucideIcon }[] = [
   { tool: "trend", label: "Trend line", icon: TrendingUp },
   { tool: "triangle", label: "Triangle", icon: Triangle },
+  { tool: "rectangle", label: "Rectangle", icon: RectangleHorizontal },
   { tool: "horizontal", label: "Horizontal line", icon: Minus },
   { tool: "erase", label: "Erase a drawing", icon: Eraser },
 ];
 
-const DELETE: Record<Drawing["type"], string> = { trend: "Delete line", horizontal: "Delete line", triangle: "Delete triangle" };
+const DELETE: Record<Drawing["type"], string> = { trend: "Delete line", horizontal: "Delete line", triangle: "Delete triangle", rectangle: "Delete rectangle" };
 
 type Props = {
   indicators: IndicatorId[];

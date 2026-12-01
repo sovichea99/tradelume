@@ -8,7 +8,7 @@ import type {
   Time,
 } from "lightweight-charts";
 
-import { cornersOf, distanceToSegment, isInside, samePoint, toIndex, toTime, withCorners, type Drawing, type Pixel, type Point } from "@/lib/price/drawings";
+import { cornersOf, distanceToSegment, isInside, moveCorner, toIndex, toTime, withCorners, type Drawing, type Pixel, type Point } from "@/lib/price/drawings";
 
 const INK = "#eef6f0";
 const ERASE = "#ff9c94";
@@ -110,8 +110,8 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     }
     // The inside only once it is selected, so that the candles below can still be dragged.
     const chosen = this.drawings[this.selected];
-    if (chosen?.type === "triangle") {
-      const pixels = this.pixels(chosen.corners);
+    if (chosen?.type === "triangle" || chosen?.type === "rectangle") {
+      const pixels = this.pixels(cornersOf(chosen));
       if (pixels && isInside(at, pixels)) return { index: this.selected, part: "line" };
     }
     return null;
@@ -126,20 +126,15 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     const nowLogical = scale?.coordinateToLogical(now.x) ?? null;
     if (startPrice === null || nowPrice === null || startLogical === null || nowLogical === null) return null;
     if (drawing.type === "horizontal") return { ...drawing, price: round(drawing.price + nowPrice - startPrice) };
-    const corners = cornersOf(drawing);
     if (part === "line") {
       const shift = ({ time, price }: Point): Point => ({
         time: toTime(this.times, toIndex(this.times, time, this.seconds) + nowLogical - startLogical, this.seconds),
         price: round(price + nowPrice - startPrice),
       });
-      return withCorners(drawing, corners.map(shift));
+      return withCorners(drawing, cornersOf(drawing).map(shift));
     }
     const point = this.pointAt(now, nowLogical);
-    if (!point || corners.some((other, index) => index !== part && samePoint(point, other))) return null;
-    return withCorners(
-      drawing,
-      corners.map((corner, index) => (index === part ? point : corner)),
-    );
+    return point && moveCorner(drawing, part, point);
   }
 
   pointAt(pixel: Pixel, logical: number): Point | null {
@@ -206,7 +201,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     this.shape(context, this.draft, INK, [6, 4], 3.5);
   }
 
-  /** A dot, a line or a triangle. */
+  /** A dot, a line, a triangle or a rectangle. */
   private shape(context: CanvasRenderingContext2D, points: Point[], color: string, dash: number[], size: number) {
     const pixels = this.pixels(points);
     if (!pixels) return;

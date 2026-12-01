@@ -1,8 +1,10 @@
-export type Tool = "trend" | "triangle" | "horizontal" | "erase";
+export type Tool = "trend" | "triangle" | "rectangle" | "horizontal" | "erase";
 export type Point = { time: number; price: number };
 export type TrendLine = { type: "trend"; from: Point; to: Point };
 export type Triangle = { type: "triangle"; corners: [Point, Point, Point] };
-export type Drawing = TrendLine | Triangle | { type: "horizontal"; price: number };
+/** Two opposite corners. */
+export type Rectangle = { type: "rectangle"; from: Point; to: Point };
+export type Drawing = TrendLine | Rectangle | Triangle | { type: "horizontal"; price: number };
 
 export const MAX_DRAWINGS = 50;
 
@@ -23,7 +25,7 @@ export function parseDrawings(stored: unknown): Drawing[] {
       if (typeof value !== "object" || value === null) return false;
       if (value.type === "horizontal") return isNumber(value.price);
       if (value.type === "triangle") return Array.isArray(value.corners) && value.corners.length === 3 && value.corners.every(isPoint);
-      return value.type === "trend" && isPoint(value.from) && isPoint(value.to);
+      return (value.type === "trend" || value.type === "rectangle") && isPoint(value.from) && isPoint(value.to);
     })
     .slice(0, MAX_DRAWINGS);
 }
@@ -31,6 +33,10 @@ export function parseDrawings(stored: unknown): Drawing[] {
 /** The points that can be dragged one by one. */
 export function cornersOf(drawing: Drawing): Point[] {
   if (drawing.type === "horizontal") return [];
+  if (drawing.type === "rectangle") {
+    const { from, to } = drawing;
+    return [from, { time: to.time, price: from.price }, to, { time: from.time, price: to.price }];
+  }
   return drawing.type === "trend" ? [drawing.from, drawing.to] : drawing.corners;
 }
 
@@ -38,7 +44,27 @@ export function cornersOf(drawing: Drawing): Point[] {
 export function withCorners(drawing: Drawing, corners: Point[]): Drawing {
   if (drawing.type === "horizontal") return drawing;
   if (drawing.type === "trend") return { ...drawing, from: corners[0], to: corners[1] };
+  if (drawing.type === "rectangle") return { ...drawing, from: corners[0], to: corners[2] };
   return { ...drawing, corners: [corners[0], corners[1], corners[2]] };
+}
+
+/** With one corner somewhere else, or null if nothing would be left of it. The opposite corner of a rectangle stays. */
+export function moveCorner(drawing: Drawing, index: number, point: Point): Drawing | null {
+  const corners = cornersOf(drawing);
+  if (drawing.type === "rectangle") {
+    const opposite = corners[(index + 2) % 4];
+    return isArea(point, opposite) ? { ...drawing, from: point, to: opposite } : null;
+  }
+  if (corners.some((other, at) => at !== index && samePoint(point, other))) return null;
+  return withCorners(
+    drawing,
+    corners.map((corner, at) => (at === index ? point : corner)),
+  );
+}
+
+/** Whether two opposite corners make a rectangle. */
+export function isArea(a: Point, b: Point): boolean {
+  return a.time !== b.time && a.price !== b.price;
 }
 
 export function samePoint(a: Point, b: Point): boolean {

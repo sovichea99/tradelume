@@ -30,6 +30,7 @@ const HEIGHTS = ["h-[26rem] sm:h-[34rem]", "h-[32rem] sm:h-[42rem]", "h-[38rem] 
 const HINTS: Record<Tool, string> = {
   trend: "Click where the line starts, then where it ends. Esc cancels.",
   triangle: "Click the three corners. Esc cancels.",
+  rectangle: "Click one corner, then the opposite one. Esc cancels.",
   horizontal: "Click the price for the line. Esc cancels.",
   erase: "Click a drawing to erase it. Esc when you are done.",
 };
