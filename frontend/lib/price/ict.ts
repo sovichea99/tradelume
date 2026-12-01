@@ -293,8 +293,10 @@ function setupsOf(bars: Bar[], seconds: number, trends: Shift[], sweeps: Sweep[]
     // The price may go a little further again before it turns.
     const move = bars.slice(sweep.start, shift.index + 1);
     const extreme = shift.bull ? Math.min(...move.map(({ low }) => low)) : Math.max(...move.map(({ high }) => high));
-    // The first gap of the move. The last candle of it may be the one after the shift.
-    const gap = gaps.find(({ bull, index }) => bull === shift.bull && index - 1 >= sweep.start && index <= shift.index + 1);
+    // The first gap of the move that is still open. The last candle of it may be the one after the shift.
+    const gap = gaps.find(
+      ({ bull, index, filledAt }) => bull === shift.bull && index - 1 >= sweep.start && index <= shift.index + 1 && (filledAt === null || filledAt > shift.at),
+    );
     if (!gap || setups.some((known) => known.gap === gap)) continue;
     const index = Math.max(shift.index, gap.index);
     const room = STOP_ROOM * (average[index] ?? 0);
@@ -302,6 +304,8 @@ function setupsOf(bars: Bar[], seconds: number, trends: Shift[], sweeps: Sweep[]
     const stop = shift.bull ? extreme - room : extreme + room;
     const target = entry + REWARD * (entry - stop);
     const end = bars[index];
+    // The price has to come back to the entry, so it must not be there or beyond already.
+    if (shift.bull ? end.close <= entry : end.close >= entry) continue;
     setups.push({ bull: shift.bull, sweep, extreme, shift, gap, at: end.time, session: sessionAt(end.time), trend: trendAt(trends, end.time + seconds), entry, stop, target, ...follow(bars, index, shift.bull, entry, stop, target) });
   }
   return setups;

@@ -27,7 +27,10 @@ export function IctStatus({ analysis, timezone, intraday }: { analysis: Analysis
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <p className="flex flex-wrap items-baseline gap-x-3">
-              <span className="text-base font-semibold">{setup.bull ? "Buy" : "Sell"} by the ICT rules</span>
+              <span className="text-base font-semibold">
+                {setup.endedAt === null ? "" : "No entry now. The last one: "}
+                {setup.bull ? "Buy" : "Sell"} by the ICT rules
+              </span>
               <span className="text-muted-foreground">{formatDateTime(new Date(setup.at * 1000).toISOString(), timezone)}</span>
             </p>
             <p className={cn("font-medium", setup.endedAt === null ? "text-gold" : "text-muted-foreground")}>{STATE[setup.state]}</p>
