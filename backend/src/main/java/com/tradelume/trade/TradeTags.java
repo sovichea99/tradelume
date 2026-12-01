@@ -1,5 +1,6 @@
 package com.tradelume.trade;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -65,7 +66,20 @@ class TradeTags {
 		return result;
 	}
 
-	record TagRef(UUID id, TagType type, String name) {
+	/** The tags of one type on the closed trades of an account. Trades without one are left out. */
+	@Transactional(readOnly = true)
+	Map<UUID, List<TagRef>> ofClosed(UUID userId, UUID accountId, TagType type, LocalDate from, LocalDate to) {
+		Map<UUID, List<TagRef>> result = new HashMap<>();
+		this.jdbc.sql("""
+				SELECT tt.trade_id, g.id, g.type, g.name FROM trades t
+				JOIN trade_tags tt ON tt.trade_id = t.id AND tt.user_id = t.user_id
+				JOIN tags g ON g.id = tt.tag_id AND g.user_id = tt.user_id AND g.type = ?
+				WHERE t.user_id = ? AND t.account_id = ? AND t.deleted_at IS NULL AND t.trading_date BETWEEN ? AND ?
+				""").params(type.name(), userId, accountId, from, to).query((row) -> {
+			result.computeIfAbsent(row.getObject("trade_id", UUID.class), (id) -> new ArrayList<>())
+				.add(new TagRef(row.getObject("id", UUID.class), type, row.getString("name")));
+		});
+		return result;
 	}
 
 }

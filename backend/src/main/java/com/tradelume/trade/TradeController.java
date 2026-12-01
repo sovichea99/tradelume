@@ -50,7 +50,7 @@ class TradeController {
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
 		TradeFilter filter = new TradeFilter(accountId, status, side, from, to, tagId);
 		Page<Trade> trades = this.trades.list(userId, filter, page, size);
-		Map<UUID, List<TradeTags.TagRef>> byTrade = this.tags.of(userId, trades.map(Trade::getId).getContent());
+		Map<UUID, List<TagRef>> byTrade = this.tags.of(userId, trades.map(Trade::getId).getContent());
 		return PageResponse.of(trades,
 				(trade) -> TradeResponse.of(trade, byTrade.getOrDefault(trade.getId(), List.of())));
 	}

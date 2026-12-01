@@ -19,6 +19,7 @@ const LINKS = [
   { href: "/chart", label: "Chart" },
   { href: "/trades", label: "Trades" },
   { href: "/calendar", label: "Calendar" },
+  { href: "/analytics", label: "Analytics" },
   { href: "/settings", label: "Settings" },
 ] as const;
 
@@ -37,7 +38,7 @@ export function AppHeader() {
     <header className="sticky top-0 z-10 border-b bg-background/60 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 sm:px-8">
         <Brand />
-        <nav aria-label="Main" className="flex gap-1 max-sm:order-last max-sm:w-full max-sm:justify-between max-sm:gap-0">
+        <nav aria-label="Main" className="flex gap-1 max-sm:order-last max-sm:w-full max-sm:justify-between max-sm:gap-0 max-sm:overflow-x-auto">
           {LINKS.map(({ href, label }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -46,7 +47,7 @@ export function AppHeader() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "border-b-2 px-1 py-1 sm:px-2 text-sm font-medium transition-colors",
+                "shrink-0 border-b-2 px-1 py-1 text-[0.8125rem] sm:px-2 sm:text-sm font-medium transition-colors",
                 active ? "border-gold" : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >

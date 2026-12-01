@@ -41,7 +41,7 @@ One item per session. Tick it when tests pass.
 - [x] 5.1 Lot size calculator (API + UI)
 - [x] 5.2 Daily loss limit, max trades per day, warning banner
 - [x] 5.3 Tags, emotion and rating
-- [ ] 5.4 Breakdown analytics (session, weekday, hour, setup)
+- [x] 5.4 Breakdown analytics (session, weekday, hour, setup)
 
 ## Deployment
 - [ ] 6.1 Backend (temurin 21 JRE, layered jar) and frontend Dockerfiles

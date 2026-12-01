@@ -88,6 +88,7 @@ Changing timezone or cutoff recomputes all trading dates and summaries for that 
 - profit factor = total wins / |total losses|; null if there are no losses
 - equity = start balance + running net pnl ordered by `closed_at`
 - max drawdown = largest fall from an equity peak, in money and % of that peak
+- breakdowns group closed trades by when they were opened; a trade with several tags counts in each
 - sessions by `opened_at` in fixed UTC ranges: Asia 00-07, London 07-13, New York 13-21, Off 21-24
 - weekday and hour use the user's timezone
 

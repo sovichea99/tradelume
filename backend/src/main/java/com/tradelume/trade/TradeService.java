@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -87,6 +88,18 @@ public class TradeService {
 	@Transactional(readOnly = true)
 	public List<ClosedTrade> closed(UUID userId, UUID accountId, DateRange range) {
 		return this.trades.closed(userId, accountId, range.fromOrFirst(), range.toOrLast());
+	}
+
+	/** Closed trades, for grouping by when they were opened. The caller has checked whose account it is. */
+	@Transactional(readOnly = true)
+	public List<OpenedTrade> closedByOpening(UUID userId, UUID accountId, DateRange range) {
+		return this.trades.closedByOpening(userId, accountId, range.fromOrFirst(), range.toOrLast());
+	}
+
+	/** The tags of one type on closed trades, by trade. */
+	@Transactional(readOnly = true)
+	public Map<UUID, List<TagRef>> tagsOfClosed(UUID userId, UUID accountId, TagType type, DateRange range) {
+		return this.tags.ofClosed(userId, accountId, type, range.fromOrFirst(), range.toOrLast());
 	}
 
 	/** Trades opened from one moment until before another, open or closed by now. */

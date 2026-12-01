@@ -134,6 +134,20 @@ export type Overview = {
   bestDay: DayPnl | null;
   worstDay: DayPnl | null;
 };
+export type BreakdownBy = "session" | "weekday" | "hour" | "setup" | "mistake";
+export type BreakdownGroup = {
+  /** For tags the id of the tag, or null for trades without one. */
+  key: string | null;
+  name: string | null;
+  tradeCount: number;
+  wins: number;
+  losses: number;
+  breakEven: number;
+  pnl: string;
+  winRate: string | null;
+  avgPnl: string;
+};
+export type Breakdown = { accountId: string; currency: Currency; by: BreakdownBy; groups: BreakdownGroup[] };
 export type EquityPoint = { time: string; equity: string };
 export type EquityCurve = { accountId: string; currency: Currency; startBalance: string; points: EquityPoint[] };
 /** All in the unit of the balance: a balance in cents gives cent lots and amounts in cents. */
@@ -206,6 +220,8 @@ export const api = {
   trades: (filter: TradeFilter) => request<Page<Trade>>("GET", `/trades${toQuery(filter)}`),
   month: (accountId: string, month?: string) => request<MonthSummary>("GET", `/summary/daily${toQuery({ accountId, month })}`),
   overview: (accountId: string, from?: string) => request<Overview>("GET", `/analytics/overview${toQuery({ accountId, from })}`),
+  breakdown: (accountId: string, by: BreakdownBy, from?: string) =>
+    request<Breakdown>("GET", `/analytics/breakdown${toQuery({ accountId, by, from })}`),
   equityCurve: (accountId: string, from?: string) => request<EquityCurve>("GET", `/analytics/equity-curve${toQuery({ accountId, from })}`),
   riskStatus: () => request<RiskStatus>("GET", "/risk/status"),
   lotSize: (input: LotSizeInput) => request<LotSize>("POST", "/risk/lot-size", input),

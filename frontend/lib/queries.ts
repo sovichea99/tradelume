@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { api, type Trade, type TradeFilter } from "@/lib/api";
+import { api, type BreakdownBy, type Trade, type TradeFilter } from "@/lib/api";
 
 export const queryKeys = {
   me: ["me"],
@@ -44,6 +44,15 @@ export function useOverview(accountId: string, from: string | undefined, enabled
     enabled,
     // Another period may keep the old numbers until the new ones are there. Another account must not.
     placeholderData: (previous) => (previous?.accountId === accountId ? previous : undefined),
+  });
+}
+
+export function useBreakdown(accountId: string | undefined, by: BreakdownBy, from: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: [...queryKeys.trades, "breakdown", accountId, by, from ?? "all"],
+    queryFn: () => api.breakdown(accountId!, by, from),
+    enabled: enabled && accountId !== undefined,
+    placeholderData: (previous) => (previous?.accountId === accountId && previous?.by === by ? previous : undefined),
   });
 }
 

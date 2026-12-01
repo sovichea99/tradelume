@@ -9,9 +9,9 @@ import { CreateAccountForm } from "@/components/accounts/create-account-form";
 import { LoadState } from "@/components/app/load-state";
 import { ChartNotice } from "@/components/chart/chart-notice";
 import { StartGuide } from "@/components/dashboard/start-guide";
+import { PeriodNav } from "@/components/dashboard/period-nav";
 import { Stats } from "@/components/dashboard/stats";
 import { TradeList } from "@/components/trades/trade-list";
-import { buttonVariants } from "@/components/ui/button";
 import { describeAccount } from "@/lib/accounts/labels";
 import { useSelectedAccount } from "@/lib/accounts/selected";
 import type { Account } from "@/lib/api";
@@ -93,19 +93,7 @@ function AccountDashboard({ account }: { account: Account }) {
   const label = PERIODS.find(({ value }) => value === period)!.label;
   return (
     <>
-      <nav aria-label="Period" className="flex flex-wrap gap-1">
-        {PERIODS.map(({ value, label }) => (
-          <Link
-            key={value}
-            href={value === "all" ? "/dashboard" : `/dashboard?period=${value}`}
-            scroll={false}
-            aria-current={value === period ? "true" : undefined}
-            className={cn(buttonVariants({ variant: value === period ? "default" : "ghost" }), "h-10 px-4")}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <PeriodNav period={period} path="/dashboard" />
       <div className={cn("flex flex-col gap-6 transition-opacity", (overview.isPlaceholderData || curve.isPlaceholderData) && "opacity-60")}>
         <section className="panel flex flex-col gap-4 p-5 sm:p-7" aria-label="Equity curve">
           <h2 className="font-heading text-xl font-semibold">Equity curve</h2>

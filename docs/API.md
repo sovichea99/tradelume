@@ -142,7 +142,7 @@ List: newest `openedAt` first; `size` 1-100 (default 20). Without `accountId`, a
 |---|---|---|
 | GET | /analytics/overview?accountId=&from=&to= | statistics of the closed trades |
 | GET | /analytics/equity-curve?accountId=&from=&to= | the balance after each closed trade |
-| GET | /analytics/breakdown?by=session&accountId=&from=&to= | by = session, weekday, hour, setup (task 5.4) |
+| GET | /analytics/breakdown?by=session&accountId=&from=&to= | by = session, weekday, hour, setup, mistake |
 
 `accountId` is required; `from` and `to` are optional trading dates, both inclusive. Amounts are in the account's currency.
 ```json
@@ -162,7 +162,14 @@ List: newest `openedAt` first; `size` 1-100 (default 20). Without `accountId`, a
 ```
 At most 1000 points. With more trades, highs and lows are kept so that the shape stays right. Statistics always use every trade.
 
-In `breakdown`, a trade with several setup tags counts in each one.
+```json
+{ "accountId": "...", "currency": "USD", "by": "setup",
+  "groups": [{ "key": "<tag id>", "name": "Breakout", "tradeCount": 4, "wins": 3, "losses": 1, "breakEven": 0,
+    "pnl": "54.30", "winRate": "75.00", "avgPnl": "13.575" }] }
+```
+- Groups without closed trades are left out. `winRate` and rounding are as in the overview; `avgPnl` is per closed trade
+- `session` uses the opening time in UTC: ASIA 00-07, LONDON 07-13, NEW_YORK 13-21, OFF 21-24. `weekday` (MONDAY to SUNDAY) and `hour` (`00` to `23`) use the opening time in the user's timezone. These are in natural order, and `name` is null
+- `setup` and `mistake` are ordered by `pnl`, the highest first. A trade with several tags counts in each one, so the groups can add up to more than the total. Trades without such a tag are a last group whose `key` and `name` are null
 
 ## Risk
 | Method | Path | Notes |

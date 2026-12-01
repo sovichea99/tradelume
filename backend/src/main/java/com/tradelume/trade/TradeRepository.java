@@ -48,6 +48,12 @@ interface TradeRepository extends Repository<Trade, UUID>, JpaSpecificationExecu
 	List<ClosedTrade> closed(UUID userId, UUID accountId, LocalDate from, LocalDate to);
 
 	@Query("""
+			select new com.tradelume.trade.OpenedTrade(t.id, t.openedAt, t.pnl) from Trade t
+			where t.userId = :userId and t.accountId = :accountId and t.deletedAt is null
+				and t.tradingDate between :from and :to""")
+	List<OpenedTrade> closedByOpening(UUID userId, UUID accountId, LocalDate from, LocalDate to);
+
+	@Query("""
 			select coalesce(sum(t.pnl), 0) from Trade t
 			where t.userId = :userId and t.accountId = :accountId and t.deletedAt is null and t.tradingDate < :date""")
 	BigDecimal pnlBefore(UUID userId, UUID accountId, LocalDate date);
