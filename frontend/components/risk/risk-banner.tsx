@@ -13,7 +13,7 @@ export function RiskBanner() {
   const { data } = useRiskStatus();
   // Always in the page, so that a screen reader notices a warning that appears later.
   return (
-    <div role="status" className="mx-auto max-w-6xl px-5 sm:px-8">
+    <div role="status" className="mx-auto max-w-[88rem] px-5 sm:px-8">
       {data && (
         <div className="flex flex-col gap-2 pt-5 empty:hidden">
           {data.dailyLossLimit !== null && data.lossLevel !== "OK" && (
