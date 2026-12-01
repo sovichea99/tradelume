@@ -3,18 +3,26 @@
 import {
   CandlestickSeries,
   createChart,
+  HistogramSeries,
+  LineSeries,
   LineStyle,
   TickMarkType,
   type IChartApi,
   type IPriceLine,
   type ISeriesApi,
+  type LineData,
+  type MouseEventParams,
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useRef } from "react";
 
+import { DrawingLayer } from "@/components/chart/drawing-layer";
 import type { Candle, PriceUpdate } from "@/lib/api";
 import { mergeMinute, toBar, type Bar } from "@/lib/price/bars";
+import type { Drawing, Point, Tool } from "@/lib/price/drawings";
+import { plotsOf, type IndicatorId, type Plot } from "@/lib/price/indicators";
+import { cn } from "@/lib/utils";
 
 // The library needs colors it can parse itself. These are the tokens of app/globals.css.
 const GOLD = "#eac15a";
@@ -29,21 +37,36 @@ type Props = {
   timezone: string;
   /** Changes when the chart should show the newest candles again. */
   view: string;
+  indicators: IndicatorId[];
+  drawings: Drawing[];
+  tool: Tool | null;
+  onDraw: (drawing: Drawing) => void;
+  onErase: (drawing: Drawing) => void;
+  className?: string;
 };
 
+const SHAPES = { solid: LineStyle.Solid, dashed: LineStyle.Dashed, dotted: LineStyle.Dotted } as const;
+// A hollow look for negative values is not possible, so they are paler. They are also below the line.
+const PALE = "rgba(195, 207, 199, 0.45)";
+type PlotSeries = ISeriesApi<"Line"> | ISeriesApi<"Histogram">;
+
 /** Rising candles are solid, falling candles are hollow, so color is never the only signal. */
-export default function CandleChart({ candles, update, seconds, timezone, view }: Props) {
+export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, className }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const ask = useRef<IPriceLine | null>(null);
-  const last = useRef<Bar | undefined>(undefined);
+  const bars = useRef<Bar[]>([]);
+  const layer = useRef<DrawingLayer | null>(null);
+  const plotted = useRef(new Map<string, PlotSeries>());
+  const hovered = useRef<Time | undefined>(undefined);
+  const legend = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     if (!container.current) return;
     const created = createChart(container.current, {
       autoSize: true,
-      layout: { background: { color: "transparent" }, textColor: MUTED, attributionLogo: true, fontFamily: "inherit" },
+      layout: { panes: { separatorColor: LINE, separatorHoverColor: "rgba(234, 193, 90, 0.2)" }, background: { color: "transparent" }, textColor: MUTED, attributionLogo: true, fontFamily: "inherit" },
       grid: { vertLines: { color: LINE }, horzLines: { color: LINE } },
       rightPriceScale: { borderColor: LINE },
       timeScale: { borderColor: LINE, timeVisible: true, secondsVisible: false, rightOffset: 4, minBarSpacing: 2 },
@@ -60,12 +83,17 @@ export default function CandleChart({ candles, update, seconds, timezone, view }
       priceLineColor: GOLD,
       title: "Bid",
     });
+    layer.current = new DrawingLayer();
+    series.current.attachPrimitive(layer.current);
+    const known = plotted.current;
     return () => {
+      known.clear();
+      layer.current = null;
       created.remove();
       chart.current = null;
       series.current = null;
       ask.current = null;
-      last.current = undefined;
+      bars.current = [];
     };
   }, []);
 
@@ -92,10 +120,101 @@ export default function CandleChart({ candles, update, seconds, timezone, view }
   }, [timezone, seconds]);
 
   useEffect(() => {
-    const bars = candles.map(toBar);
-    last.current = bars.at(-1);
-    series.current?.setData(bars.map((bar) => ({ ...bar, time: bar.time as UTCTimestamp })));
-  }, [candles]);
+    bars.current = candles.map(toBar);
+    series.current?.setData(bars.current.map((bar) => ({ ...bar, time: bar.time as UTCTimestamp })));
+    layer.current?.setTimes(bars.current.map(({ time }) => time), seconds);
+  }, [candles, seconds]);
+
+  useEffect(() => layer.current?.setDrawings(drawings), [drawings]);
+
+  useEffect(() => {
+    const target = chart.current;
+    if (!target) return;
+    const known = plotted.current;
+    const panes = new Map<Plot["pane"], number>([["price", 0]]);
+    for (const plot of plotsOf(indicators, bars.current)) {
+      if (!panes.has(plot.pane)) panes.set(plot.pane, panes.size);
+      const pane = panes.get(plot.pane)!;
+      const labels = { title: pane === 0 ? "" : plot.label, priceLineVisible: false, lastValueVisible: pane > 0 };
+      const added: PlotSeries =
+        plot.shape === "histogram"
+          ? target.addSeries(HistogramSeries, { ...labels, title: "", lastValueVisible: false, color: plot.color }, pane)
+          : target.addSeries(
+              LineSeries,
+              {
+                ...labels,
+                color: plot.color,
+                lineWidth: 2,
+                lineStyle: SHAPES[plot.shape],
+                crosshairMarkerVisible: false,
+                ...(plot.pane === "rsi" && { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) }),
+              },
+              pane,
+            );
+      if (plot.pane === "rsi") {
+        added.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.06 } });
+        for (const price of [30, 70]) added.createPriceLine({ price, color: MUTED, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false, title: "" });
+      }
+      added.setData(plot.values.flatMap((_, index) => pointOf(plot, bars.current, index) ?? []));
+      known.set(plot.key, added);
+    }
+    target.panes().forEach((pane, index) => pane.setStretchFactor(index === 0 ? 3 : 1));
+    return () => {
+      // The whole chart may be gone already.
+      if (chart.current === target) known.forEach((added) => target.removeSeries(added));
+      known.clear();
+    };
+  }, [indicators, candles]);
+
+  // The values below the crosshair, or the newest ones. Written directly, because they follow every move of the mouse.
+  useEffect(() => {
+    const target = chart.current;
+    if (!target || indicators.length === 0) return;
+    const onMove = ({ time }: MouseEventParams) => {
+      hovered.current = time;
+      showValues(legend.current, plotsOf(indicators, bars.current), bars.current, time);
+    };
+    target.subscribeCrosshairMove(onMove);
+    return () => {
+      target.unsubscribeCrosshairMove(onMove);
+      hovered.current = undefined;
+    };
+  }, [indicators]);
+
+  useEffect(() => {
+    const target = chart.current;
+    if (!target || !tool) return;
+    let start: Point | null = null;
+    const pointOfEvent = ({ point, logical, paneIndex }: MouseEventParams) =>
+      point && logical !== undefined && paneIndex === 0 ? (layer.current?.pointAt(point, logical) ?? null) : null;
+    const onMove = (event: MouseEventParams) => {
+      if (tool === "erase") layer.current?.mark(event.point && event.paneIndex === 0 ? layer.current.find(event.point) : -1);
+      else if (start) layer.current?.setDraft(start, pointOfEvent(event));
+    };
+    const onClick = (event: MouseEventParams) => {
+      const point = pointOfEvent(event);
+      if (!point || !event.point) return;
+      if (tool === "erase") {
+        const drawing = drawings[layer.current?.find(event.point) ?? -1];
+        if (drawing) onErase(drawing);
+      } else if (tool === "horizontal") onDraw({ type: "horizontal", price: point.price });
+      else if (!start) {
+        start = point;
+        layer.current?.setDraft(start);
+      } else if (point.time !== start.time || point.price !== start.price) {
+        // A double click is not a line.
+        onDraw({ type: "trend", from: start, to: point });
+      }
+    };
+    target.subscribeCrosshairMove(onMove);
+    target.subscribeClick(onClick);
+    return () => {
+      target.unsubscribeCrosshairMove(onMove);
+      target.unsubscribeClick(onClick);
+      layer.current?.setDraft(null);
+      layer.current?.mark(-1);
+    };
+  }, [tool, drawings, onDraw, onErase]);
 
   useEffect(() => {
     const scale = chart.current?.timeScale();
@@ -107,16 +226,56 @@ export default function CandleChart({ candles, update, seconds, timezone, view }
 
   useEffect(() => {
     if (!update?.candle || !series.current) return;
-    const bar = mergeMinute(last.current, toBar(update.candle), seconds);
+    const last = bars.current.at(-1);
+    const bar = mergeMinute(last, toBar(update.candle), seconds);
     if (bar) {
-      last.current = bar;
+      const started = bar.time !== last?.time;
+      bars.current = started ? [...bars.current, bar] : [...bars.current.slice(0, -1), bar];
       series.current.update({ ...bar, time: bar.time as UTCTimestamp });
+      if (started) layer.current?.setTimes(bars.current.map(({ time }) => time), seconds);
+    }
+    if (indicators.length > 0) {
+      const plots = plotsOf(indicators, bars.current);
+      for (const plot of plots) {
+        const point = pointOf(plot, bars.current, bars.current.length - 1);
+        if (point) plotted.current.get(plot.key)?.update(point);
+      }
+      showValues(legend.current, plots, bars.current, hovered.current);
     }
     if (update.ask === null) return;
     const price = Number(update.ask);
     if (ask.current) ask.current.applyOptions({ price });
     else ask.current = series.current.createPriceLine({ price, color: HOLLOW, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "Ask" });
-  }, [update, candles, seconds]);
+  }, [update, candles, seconds, indicators]);
 
-  return <div ref={container} className="h-[26rem] w-full sm:h-[34rem]" />;
+  return (
+    <div className={cn("relative isolate", className)}>
+      <div ref={container} className={cn("size-full", tool && "[&_canvas]:cursor-crosshair!")} />
+      <ul ref={legend} aria-label="Indicators on the chart" className="pointer-events-none absolute top-1 left-1 z-10 flex max-w-[70%] flex-wrap gap-x-4 gap-y-0.5 text-xs empty:hidden">
+        {plotsOf(indicators, []).map(({ key, label, color, shape }) => (
+          <li key={key} className="flex items-center gap-1.5 rounded bg-background/60 px-1">
+            <span aria-hidden className="w-4 border-t-2" style={{ borderColor: color, borderTopWidth: shape === "histogram" ? 8 : 2, borderStyle: shape === "histogram" ? "solid" : shape }} />
+            {label}
+            <span data-plot={key} className="font-mono tabular-nums" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function pointOf(plot: Plot, bars: Bar[], index: number): LineData<UTCTimestamp> | null {
+  const value = plot.values[index] ?? null;
+  if (value === null) return null;
+  const point = { time: bars[index].time as UTCTimestamp, value };
+  return plot.shape === "histogram" && value < 0 ? { ...point, color: PALE } : point;
+}
+
+/** Those of the newest candle, if there is none at that time. */
+function showValues(legend: HTMLElement | null, plots: Plot[], bars: Bar[], time: Time | undefined) {
+  const index = bars.findLastIndex((bar) => bar.time === time);
+  for (const { key, values } of plots) {
+    const target = legend?.querySelector(`[data-plot="${key}"]`);
+    if (target) target.textContent = values.at(index)?.toFixed(2) ?? "—";
+  }
 }

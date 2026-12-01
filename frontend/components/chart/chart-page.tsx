@@ -3,21 +3,36 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ChartTools } from "@/components/chart/chart-tools";
 import { ChartNotice } from "@/components/chart/chart-notice";
+import { useFullScreen } from "@/components/chart/use-full-screen";
 import { LoadState } from "@/components/app/load-state";
 import { LotSizeCalculator } from "@/components/risk/lot-size-calculator";
 import { Button } from "@/components/ui/button";
 import { api, type PriceUpdate, type Timeframe } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { TIMEFRAMES } from "@/lib/price/bars";
+import { drawingsKey, MAX_DRAWINGS, parseDrawings, type Drawing, type Tool } from "@/lib/price/drawings";
+import { parseIndicators } from "@/lib/price/indicators";
 import { retryPrices, usePrices, type PriceState } from "@/lib/price/socket";
 import { useMe } from "@/lib/queries";
+import { useStored } from "@/lib/stored";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const CandleChart = dynamic(() => import("@/components/chart/candle-chart"), { ssr: false });
+
+const SYMBOL = "XAUUSD";
+const SYMBOL_NAME = "XAU/USD";
+// Taller with each pane below the price.
+const HEIGHTS = ["h-[26rem] sm:h-[34rem]", "h-[32rem] sm:h-[42rem]", "h-[38rem] sm:h-[50rem]"];
+const HINTS: Record<Tool, string> = {
+  trend: "Click where the line starts, then where it ends. Esc cancels.",
+  horizontal: "Click the price for the line. Esc cancels.",
+  erase: "Click a line to erase it. Esc when you are done.",
+};
 
 export function ChartPage() {
   const me = useMe();
@@ -38,12 +53,49 @@ export function ChartPage() {
   const shown = candles.data?.timeframe === timeframe ? candles.data.loaded : null;
   const { update } = prices;
 
+  const section = useRef<HTMLElement>(null);
+  const [full, setFull] = useFullScreen(section);
+  const [indicators, setIndicators] = useStored("tradelume-indicators", parseIndicators);
+  const [drawings, setDrawings] = useStored(drawingsKey(me.data?.id ?? "", SYMBOL), parseDrawings);
+  const [tool, setTool] = useState<Tool | null>(null);
+
+  const draw = useCallback(
+    (drawing: Drawing) => {
+      setDrawings((current) => [...current, drawing].slice(0, MAX_DRAWINGS));
+      setTool(null);
+    },
+    [setDrawings],
+  );
+  const erase = useCallback(
+    (drawing: Drawing) => {
+      const left = drawings.filter((item) => item !== drawing);
+      setDrawings((current) => current.filter((item) => item !== drawing));
+      if (left.length === 0) setTool(null);
+    },
+    [drawings, setDrawings],
+  );
+
+  useEffect(() => {
+    if (!tool && !full) return;
+    const onKey = (event: KeyboardEvent) => {
+      // An open menu closes first.
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("[data-slot=dropdown-menu-content]")) return;
+      if (tool) setTool(null);
+      else setFull(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [tool, full, setFull]);
+
+  const panes = indicators.filter((id) => id === "rsi" || id === "macd").length;
+  const height = full ? "min-h-0 flex-1" : HEIGHTS[panes];
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 motion-safe:animate-rise">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-heading text-4xl font-semibold tracking-tight">XAU/USD</h1>
+            <h1 className="font-heading text-4xl font-semibold tracking-tight">{SYMBOL_NAME}</h1>
             <StatusBadge prices={prices} />
           </div>
           {update?.simulated && <p className="text-sm font-medium text-gold">Simulated prices. This is not the real market.</p>}
@@ -54,27 +106,73 @@ export function ChartPage() {
       <StatusNote prices={prices} timezone={me.data?.timezone} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        <section className="panel flex min-w-0 flex-col gap-4 p-3 sm:p-5" aria-label="Price chart">
-          <div role="group" aria-label="Timeframe" className="flex flex-wrap gap-1">
-            {TIMEFRAMES.map(({ value, label }) => (
-              <Button key={value} variant={value === timeframe ? "default" : "ghost"} size="lg" aria-pressed={value === timeframe} onClick={() => setTimeframe(value)} className="font-mono">
-                {label}
-              </Button>
-            ))}
-          </div>
-          {shown && me.data ? (
-            <CandleChart
-              candles={shown}
-              update={update}
-              seconds={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds}
-              timezone={me.data.timezone}
-              view={timeframe}
-            />
-          ) : (
-            <div className="h-[26rem] sm:h-[34rem]">
-              <LoadState error={candles.error ?? me.error} retry={() => void Promise.all([candles.refetch(), me.refetch()])} />
+        <section
+          ref={section}
+          aria-label="Price chart"
+          className={cn(
+            "flex min-w-0 flex-col",
+            full
+              ? "fixed inset-0 z-40 gap-2 bg-background pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]"
+              : "panel gap-4 p-3 sm:p-5",
+          )}
+        >
+          {full && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <span className="font-heading text-xl font-semibold">{SYMBOL_NAME}</span>
+              <StatusBadge prices={prices} />
+              <span className="font-mono text-lg tabular-nums">
+                {update?.bid ? formatMoney(update.bid) : "—"}
+                <span className="text-muted-foreground"> / {update?.ask ? formatMoney(update.ask) : "—"}</span>
+              </span>
+              {update?.simulated && <span className="text-sm font-medium text-gold">Simulated prices</span>}
             </div>
           )}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div role="group" aria-label="Timeframe" className="flex flex-wrap gap-1">
+              {TIMEFRAMES.map(({ value, label }) => (
+                <Button key={value} variant={value === timeframe ? "default" : "ghost"} size="lg" aria-pressed={value === timeframe} onClick={() => setTimeframe(value)} className="font-mono">
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <ChartTools
+              indicators={indicators}
+              onIndicators={setIndicators}
+              tool={tool}
+              onTool={setTool}
+              lines={drawings.length}
+              onClear={() => {
+                setDrawings(() => []);
+                setTool(null);
+              }}
+              full={full}
+              onFull={setFull}
+            />
+          </div>
+          <div className={cn("relative", height)}>
+            {shown && me.data ? (
+              <CandleChart
+                candles={shown}
+                update={update}
+                seconds={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds}
+                timezone={me.data.timezone}
+                view={timeframe}
+                indicators={indicators}
+                drawings={drawings}
+                tool={tool}
+                onDraw={draw}
+                onErase={erase}
+                className="size-full"
+              />
+            ) : (
+              <div className="size-full">
+                <LoadState error={candles.error ?? me.error} retry={() => void Promise.all([candles.refetch(), me.refetch()])} />
+              </div>
+            )}
+            <p role="status" className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center px-4">
+              {tool && shown && <span className="rounded-lg bg-popover px-3 py-1.5 text-sm ring-1 ring-foreground/10">{HINTS[tool]}</span>}
+            </p>
+          </div>
           <p className="text-xs text-muted-foreground">
             {me.data && `Bid prices. Times in ${me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. `}
             <ChartNotice />
