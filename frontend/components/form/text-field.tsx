@@ -8,7 +8,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-type Props = React.ComponentProps<typeof Input> & { id: string; label: string; hint?: string; error?: string };
+type Props = React.ComponentProps<typeof Input> & { id: string; label: string; hint?: React.ReactNode; error?: string };
 
 export function TextField({ id, label, hint, error, type, className, ...props }: Props) {
   const [revealed, setRevealed] = useState(false);

@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { ChartNotice } from "@/components/chart/chart-notice";
 import { LoadState } from "@/components/app/load-state";
+import { LotSizeCalculator } from "@/components/risk/lot-size-calculator";
 import { Button } from "@/components/ui/button";
 import { api, type PriceUpdate, type Timeframe } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
@@ -52,32 +53,35 @@ export function ChartPage() {
 
       <StatusNote prices={prices} timezone={me.data?.timezone} />
 
-      <section className="panel flex flex-col gap-4 p-3 sm:p-5" aria-label="Price chart">
-        <div role="group" aria-label="Timeframe" className="flex flex-wrap gap-1">
-          {TIMEFRAMES.map(({ value, label }) => (
-            <Button key={value} variant={value === timeframe ? "default" : "ghost"} size="lg" aria-pressed={value === timeframe} onClick={() => setTimeframe(value)} className="font-mono">
-              {label}
-            </Button>
-          ))}
-        </div>
-        {shown && me.data ? (
-          <CandleChart
-            candles={shown}
-            update={update}
-            seconds={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds}
-            timezone={me.data.timezone}
-            view={timeframe}
-          />
-        ) : (
-          <div className="h-[26rem] sm:h-[34rem]">
-            <LoadState error={candles.error ?? me.error} retry={() => void Promise.all([candles.refetch(), me.refetch()])} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <section className="panel flex min-w-0 flex-col gap-4 p-3 sm:p-5" aria-label="Price chart">
+          <div role="group" aria-label="Timeframe" className="flex flex-wrap gap-1">
+            {TIMEFRAMES.map(({ value, label }) => (
+              <Button key={value} variant={value === timeframe ? "default" : "ghost"} size="lg" aria-pressed={value === timeframe} onClick={() => setTimeframe(value)} className="font-mono">
+                {label}
+              </Button>
+            ))}
           </div>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {me.data && `Bid prices. Times in ${me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. `}
-          <ChartNotice />
-        </p>
-      </section>
+          {shown && me.data ? (
+            <CandleChart
+              candles={shown}
+              update={update}
+              seconds={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds}
+              timezone={me.data.timezone}
+              view={timeframe}
+            />
+          ) : (
+            <div className="h-[26rem] sm:h-[34rem]">
+              <LoadState error={candles.error ?? me.error} retry={() => void Promise.all([candles.refetch(), me.refetch()])} />
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground">
+            {me.data && `Bid prices. Times in ${me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. `}
+            <ChartNotice />
+          </p>
+        </section>
+        <LotSizeCalculator />
+      </div>
     </div>
   );
 }

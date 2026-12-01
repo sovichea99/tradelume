@@ -131,6 +131,10 @@ export type Overview = {
 };
 export type EquityPoint = { time: string; equity: string };
 export type EquityCurve = { accountId: string; currency: Currency; startBalance: string; points: EquityPoint[] };
+/** All in the unit of the balance: a balance in cents gives cent lots and amounts in cents. */
+export type LotSizeInput = { accountBalance: string; riskPercent: string; entryPrice: string; stopLoss: string };
+export type LotSizeWarning = "BELOW_MIN_LOT" | "ABOVE_MAX_LOT" | "HIGH_RISK";
+export type LotSize = { lot: string; riskAmount: string; actualRisk: string; warnings: LotSizeWarning[] };
 export type Page<T> = { items: T[]; page: number; size: number; total: number };
 type Used = { used: number; limit: number | null };
 export type Usage = { plan: "FREE" | "PRO"; tradesThisMonth: Used; personalAccounts: Used };
@@ -180,6 +184,7 @@ export const api = {
   month: (accountId: string, month?: string) => request<MonthSummary>("GET", `/summary/daily${toQuery({ accountId, month })}`),
   overview: (accountId: string, from?: string) => request<Overview>("GET", `/analytics/overview${toQuery({ accountId, from })}`),
   equityCurve: (accountId: string, from?: string) => request<EquityCurve>("GET", `/analytics/equity-curve${toQuery({ accountId, from })}`),
+  lotSize: (input: LotSizeInput) => request<LotSize>("POST", "/risk/lot-size", input),
   trade: (id: string) => request<Trade>("GET", `/trades/${encodeURIComponent(id)}`),
   createTrade: (accountId: string, input: TradeFields) => request<Trade>("POST", "/trades", { ...input, accountId }),
   updateTrade: (id: string, version: number, input: TradeFields) =>
