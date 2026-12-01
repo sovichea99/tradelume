@@ -141,7 +141,7 @@ export function ChartPage() {
       <div className={cn(expanded ? "hidden" : "flex", "flex-wrap items-end justify-between gap-x-8 gap-y-4 motion-safe:animate-rise")}>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-heading text-4xl font-semibold tracking-tight">{SYMBOL_NAME}</h1>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-4xl">{SYMBOL_NAME}</h1>
             <StatusBadge prices={prices} />
           </div>
           {update?.simulated && <p className="text-sm font-medium text-gold">Simulated prices. This is not the real market.</p>}
@@ -154,23 +154,23 @@ export function ChartPage() {
       <div className={expanded ? "flex min-h-0 flex-1" : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"}>
         <section
           aria-label="Price chart"
-          className={cn("panel flex min-w-0 flex-col p-3", expanded ? "min-h-0 flex-1 gap-2" : "gap-4 sm:p-5")}
+          className={cn("panel flex min-w-0 flex-col p-3", expanded ? "min-h-0 flex-1 gap-1.5 max-sm:p-2 sm:gap-2" : "gap-4 sm:p-5")}
         >
           {expanded && (
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-              <span className="font-heading text-xl font-semibold">{SYMBOL_NAME}</span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:gap-x-5">
+              <span className="font-heading font-semibold sm:text-xl">{SYMBOL_NAME}</span>
               <StatusBadge prices={prices} />
-              <span className="font-mono text-lg tabular-nums">
+              <span className="font-mono text-xs tabular-nums sm:text-lg">
                 {update?.bid ? formatMoney(update.bid) : "—"}
                 <span className="text-muted-foreground"> / {update?.ask ? formatMoney(update.ask) : "—"}</span>
               </span>
               {update?.simulated && <span className="text-sm font-medium text-gold">Simulated prices</span>}
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 sm:gap-y-2">
             <div role="group" aria-label="Timeframe" className="flex flex-wrap gap-1">
               {TIMEFRAMES.map(({ value, label }) => (
-                <Button key={value} variant={value === timeframe ? "default" : "ghost"} size="lg" aria-pressed={value === timeframe} onClick={() => setTimeframe(value)} className="font-mono">
+                <Button key={value} variant={value === timeframe ? "default" : "ghost"} size="lg" aria-pressed={value === timeframe} onClick={() => setTimeframe(value)} className="font-mono max-sm:h-8 max-sm:px-2 max-sm:text-xs">
                   {label}
                 </Button>
               ))}
@@ -231,8 +231,10 @@ export function ChartPage() {
           {ict.includes("setup") && shown && me.data && (
             <IctStatus analysis={analysis} timezone={me.data.timezone} intraday={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds <= 3_600} />
           )}
-          <p className="text-xs text-muted-foreground">
-            {me.data && `Bid prices. Times in ${me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. `}
+          <p className={cn("text-muted-foreground", expanded ? "text-[0.625rem] sm:text-xs" : "text-xs")}>
+            {me.data && (
+              <span className={cn(expanded && "max-sm:hidden")}>Bid prices. Times in {me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. </span>
+            )}
             <ChartNotice />
           </p>
         </section>
@@ -254,22 +256,22 @@ function Quote({ update }: { update: PriceUpdate | null }) {
   }
   const live = update?.status === "LIVE";
   return (
-    <dl className={cn("flex flex-wrap gap-x-8 gap-y-2 transition-opacity", !live && "opacity-60")}>
+    <dl className={cn("flex flex-wrap gap-x-6 gap-y-2 transition-opacity sm:gap-x-8", !live && "opacity-60")}>
       <div className="flex flex-col">
         <dt className="text-sm text-muted-foreground">Bid</dt>
-        <dd className="flex items-center gap-1.5 font-mono text-3xl font-medium tabular-nums">
+        <dd className="flex items-center gap-1.5 font-mono text-xl sm:text-3xl font-medium tabular-nums">
           {bid ? formatMoney(bid) : "—"}
           {live && seen.up !== null && (seen.up ? <ArrowUp aria-hidden className="size-5 text-gold" /> : <ArrowDown aria-hidden className="size-5 text-muted-foreground" />)}
         </dd>
       </div>
       <div className="flex flex-col">
         <dt className="text-sm text-muted-foreground">Ask</dt>
-        <dd className="font-mono text-3xl font-medium tabular-nums">{update?.ask ? formatMoney(update.ask) : "—"}</dd>
+        <dd className="font-mono text-xl sm:text-3xl font-medium tabular-nums">{update?.ask ? formatMoney(update.ask) : "—"}</dd>
       </div>
       <div className="flex flex-col">
         <dt className="text-sm text-muted-foreground">Spread</dt>
         {/* For display only. */}
-        <dd className="font-mono text-3xl tabular-nums">{update?.ask && bid ? (Number(update.ask) - Number(bid)).toFixed(2) : "—"}</dd>
+        <dd className="font-mono text-xl sm:text-3xl tabular-nums">{update?.ask && bid ? (Number(update.ask) - Number(bid)).toFixed(2) : "—"}</dd>
       </div>
     </dl>
   );
@@ -278,7 +280,7 @@ function Quote({ update }: { update: PriceUpdate | null }) {
 function StatusBadge({ prices }: { prices: PriceState }) {
   const { label, dot } = describeStatus(prices);
   return (
-    <span role="status" className="flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium">
+    <span role="status" className="flex items-center gap-2 rounded-full border px-2 py-0.5 text-xs font-medium sm:px-3 sm:py-1 sm:text-sm">
       <span aria-hidden className={cn("size-2 rounded-full", dot)} />
       {label}
     </span>

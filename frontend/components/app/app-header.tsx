@@ -6,10 +6,10 @@ import { Brand } from "@/components/brand";
 import { useMe, useRiskStatus } from "@/lib/queries";
 import { formatDate } from "@/lib/time";
 
-/** On phones it also carries the logo and the account. Larger screens have them in the sidebar. */
+/** Hidden on phones while the chart is expanded, which needs the room. On phones it also carries the logo and the account. Larger screens have them in the sidebar. */
 export function AppHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b bg-background/60 backdrop-blur-xl">
+    <header className="max-md:group-has-data-chart-expanded/content:hidden sticky top-0 z-10 border-b bg-background/60 backdrop-blur-xl">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2.5 sm:px-8">
         <div className="md:hidden">
           <Brand />

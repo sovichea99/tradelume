@@ -18,7 +18,7 @@ export function IctStatus({ analysis, timezone, intraday }: { analysis: Analysis
   const setup = currentSetups(analysis).at(-1);
   const count = (state: State) => analysis.setups.filter((known) => known.state === state).length;
   return (
-    <section aria-label="ICT setup" className="flex flex-col gap-2 rounded-xl border p-3 text-sm">
+    <section aria-label="ICT setup" className="flex flex-col gap-2 rounded-xl border p-3 text-sm max-sm:group-has-data-chart-expanded/content:max-h-24 max-sm:group-has-data-chart-expanded/content:shrink-0 max-sm:group-has-data-chart-expanded/content:overflow-y-auto max-sm:group-has-data-chart-expanded/content:p-2 max-sm:group-has-data-chart-expanded/content:text-xs">
       {!intraday ? (
         <p>ICT setups need a timeframe of 1h or less.</p>
       ) : !setup ? (
