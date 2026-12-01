@@ -4,7 +4,7 @@ import { ChartSpline, Eraser, Maximize, Minimize, Minus, RectangleHorizontal, Tr
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MAX_DRAWINGS, type Drawing, type Tool } from "@/lib/price/drawings";
 import { ICT, type IctId } from "@/lib/price/ict";
 import { INDICATORS, type IndicatorId } from "@/lib/price/indicators";
@@ -48,12 +48,15 @@ export function ChartTools({ indicators, onIndicators, ict, onIct, tool, onTool,
           <span className="max-sm:sr-only">Indicators</span>
           {active > 0 && <span className="rounded-full bg-gold px-1.5 text-xs text-primary-foreground tabular-nums">{active}</span>}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72 rounded-xl p-1.5">
-          {INDICATORS.map(({ id, name, text }) => (
-            <Option key={id} name={name} text={text} checked={indicators.includes(id)} onChange={(on) => toggle(id, on)} />
-          ))}
-          <DropdownMenuSeparator />
+        {/* Side by side, because a list that has to be scrolled hides its end. */}
+        <DropdownMenuContent align="end" className="grid w-72 rounded-xl p-1.5 sm:w-[34rem] sm:grid-cols-2 sm:gap-x-1.5">
           <DropdownMenuGroup>
+            <DropdownMenuLabel className="px-3">Indicators</DropdownMenuLabel>
+            {INDICATORS.map(({ id, name, text }) => (
+              <Option key={id} name={name} text={text} checked={indicators.includes(id)} onChange={(on) => toggle(id, on)} />
+            ))}
+          </DropdownMenuGroup>
+          <DropdownMenuGroup className="max-sm:mt-1.5 max-sm:border-t max-sm:pt-1.5 sm:border-l sm:pl-1.5">
             <DropdownMenuLabel className="px-3">ICT patterns</DropdownMenuLabel>
             {ICT.map(({ id, name, text }) => (
               <Option key={id} name={name} text={text} checked={ict.includes(id)} onChange={(on) => toggleIct(id, on)} />
