@@ -52,7 +52,7 @@ The tests need Docker, which amounts to root on that server, so Jenkins runs on 
 | Secrets | Sealed Secrets |
 | Backups | Nightly database and uploads to S3, with a tested restore |
 
-Rate limits use the client address. Behind the tunnel every visitor has the same address, so read the forwarded one, and trust it only from Traefik and cloudflared.
+Rate limits use the client address. Behind the tunnel every visitor has the same address, so set `CLIENT_IP_HEADER=CF-Connecting-IP`. Cloudflare sets that header itself. Ports 80 and 443 must stay closed, or anyone could send it.
 A migration must also work with the previous app version.
 
 ## AWS (ap-southeast-1)
@@ -77,6 +77,6 @@ The AWS account runs on free credits. Check the prices of the chosen sizes, and 
 - Temporary login (IAM Identity Center) for Terraform
 
 ## Before going online
-- Registration can be closed. Tiingo's free plan is for the owner only; anything public runs on `PRICE_PROVIDER=fake`.
+- Registration is closed in the image (`REGISTRATION_OPEN=false`). Open it only while the owner signs up. Tiingo's free plan is for the owner only; anything public runs on `PRICE_PROVIDER=fake`.
 - The code is in a private GitHub repository.
 - GitHub Actions are turned off once Jenkins works.
