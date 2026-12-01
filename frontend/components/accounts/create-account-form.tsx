@@ -60,7 +60,7 @@ export function CreateAccountForm({ type: initialType = "PERSONAL", onCreated, o
       <FieldGroup className="gap-7">
         <ChoiceField legend="What is it for?" options={TYPES} {...form.register("type")} />
         <ChoiceField legend="Dollar or cent?" options={CURRENCIES} {...form.register("currency")} />
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-6 @md/field-group:grid-cols-2">
           <TextField
             id={`${id}-name`}
             label="Account name"

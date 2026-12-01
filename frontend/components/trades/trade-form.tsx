@@ -99,56 +99,61 @@ export function TradeForm({ account, timezone, trade, prefill, onSaved, onConfli
   return (
     <form noValidate onSubmit={submit} className="panel p-6 sm:p-8">
       <FieldGroup className="gap-7">
-        <ChoiceField legend="Side" options={SIDES} {...form.register("side")} />
-        <div className="grid gap-6 sm:grid-cols-2">
-          <TextField id={`${id}-lot`} label={account.currency === "USC" ? "Lot (cent lots)" : "Lot"} {...price} placeholder="0.10" error={errors.lot?.message} {...form.register("lot")} />
-          <TextField id={`${id}-entry`} label="Entry price" {...price} placeholder="2650.00" error={errors.entryPrice?.message} {...form.register("entryPrice")} />
-          <TextField id={`${id}-sl`} label="Stop loss" {...price} placeholder="Optional" error={errors.stopLoss?.message} {...form.register("stopLoss")} />
-          <TextField id={`${id}-tp`} label="Take profit" {...price} placeholder="Optional" error={errors.takeProfit?.message} {...form.register("takeProfit")} />
-          <TextField id={`${id}-opened`} label="Opened" type="datetime-local" step="1" hint={zone} error={errors.openedAt?.message} {...form.register("openedAt")} />
-          <TextField
-            id={`${id}-fees`}
-            label={`Fees (${UNIT[account.currency]})`}
-            {...price}
-            inputMode="text"
-            placeholder="0.00"
-            hint="Costs are positive. A credit, such as positive swap, is negative."
-            error={errors.fees?.message}
-            {...form.register("fees")}
-          />
-        </div>
-
-        <div className="flex flex-col gap-6 border-y py-6">
-          <label className="flex w-fit cursor-pointer items-center gap-3 font-medium">
-            <input type="checkbox" className="size-5 accent-gold" {...closedField} />
-            This trade is closed
-          </label>
-          {closed && (
-            <div className="grid gap-6 motion-safe:animate-rise sm:grid-cols-2">
-              <TextField id={`${id}-exit`} label="Exit price" {...price} placeholder="2655.50" error={errors.exitPrice?.message} {...form.register("exitPrice")} />
-              <TextField id={`${id}-closed`} label="Closed" type="datetime-local" step="1" hint={zone} error={errors.closedAt?.message} {...form.register("closedAt")} />
+        <div className="grid gap-7 @5xl/field-group:grid-cols-2 @5xl/field-group:gap-x-12">
+          <FieldGroup className="gap-7">
+            <ChoiceField legend="Side" options={SIDES} {...form.register("side")} />
+            <div className="grid gap-6 @md/field-group:grid-cols-2">
+              <TextField id={`${id}-lot`} label={account.currency === "USC" ? "Lot (cent lots)" : "Lot"} {...price} placeholder="0.10" error={errors.lot?.message} {...form.register("lot")} />
+              <TextField id={`${id}-entry`} label="Entry price" {...price} placeholder="2650.00" error={errors.entryPrice?.message} {...form.register("entryPrice")} />
+              <TextField id={`${id}-sl`} label="Stop loss" {...price} placeholder="Optional" error={errors.stopLoss?.message} {...form.register("stopLoss")} />
+              <TextField id={`${id}-tp`} label="Take profit" {...price} placeholder="Optional" error={errors.takeProfit?.message} {...form.register("takeProfit")} />
+              <TextField id={`${id}-opened`} label="Opened" type="datetime-local" step="1" hint={zone} error={errors.openedAt?.message} {...form.register("openedAt")} />
+              <TextField
+                id={`${id}-fees`}
+                label={`Fees (${UNIT[account.currency]})`}
+                {...price}
+                inputMode="text"
+                placeholder="0.00"
+                hint="Costs are positive. A credit, such as positive swap, is negative."
+                error={errors.fees?.message}
+                {...form.register("fees")}
+              />
             </div>
-          )}
-        </div>
 
-        <Field data-invalid={Boolean(errors.notes)}>
-          <FieldLabel htmlFor={`${id}-notes`}>Notes</FieldLabel>
-          <Textarea id={`${id}-notes`} rows={4} placeholder="Why did you take this trade?" className="text-base md:text-base" aria-invalid={Boolean(errors.notes)} {...form.register("notes")} />
-          <FieldError>{errors.notes?.message}</FieldError>
-        </Field>
-        <TagPicker value={tagIds} onChange={(next) => form.setValue("tagIds", next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })} error={errors.tagIds?.message} />
-        <div className="grid gap-6 sm:grid-cols-2">
-          <TextField id={`${id}-emotion`} label="Emotion" autoComplete="off" placeholder="Calm, rushed, unsure" error={errors.emotion?.message} {...form.register("emotion")} />
-          <SelectField id={`${id}-rating`} label="How well did you follow your plan?" error={errors.rating?.message} {...form.register("rating")}>
-            <option value="" className="bg-card">
-              No rating
-            </option>
-            {["1, not at all", "2", "3", "4", "5, completely"].map((text, index) => (
-              <option key={text} value={index + 1} className="bg-card">
-                {text}
-              </option>
-            ))}
-          </SelectField>
+            <div className="flex flex-col gap-6 border-t pt-6">
+              <label className="flex w-fit cursor-pointer items-center gap-3 font-medium">
+                <input type="checkbox" className="size-5 accent-gold" {...closedField} />
+                This trade is closed
+              </label>
+              {closed && (
+                <div className="grid gap-6 motion-safe:animate-rise @md/field-group:grid-cols-2">
+                  <TextField id={`${id}-exit`} label="Exit price" {...price} placeholder="2655.50" error={errors.exitPrice?.message} {...form.register("exitPrice")} />
+                  <TextField id={`${id}-closed`} label="Closed" type="datetime-local" step="1" hint={zone} error={errors.closedAt?.message} {...form.register("closedAt")} />
+                </div>
+              )}
+            </div>
+          </FieldGroup>
+          <FieldGroup className="gap-7 @5xl/field-group:border-l @5xl/field-group:pl-12">
+            <Field data-invalid={Boolean(errors.notes)}>
+              <FieldLabel htmlFor={`${id}-notes`}>Notes</FieldLabel>
+              <Textarea id={`${id}-notes`} rows={4} placeholder="Why did you take this trade?" className="text-base min-h-32 md:text-base" aria-invalid={Boolean(errors.notes)} {...form.register("notes")} />
+              <FieldError>{errors.notes?.message}</FieldError>
+            </Field>
+            <TagPicker value={tagIds} onChange={(next) => form.setValue("tagIds", next, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })} error={errors.tagIds?.message} />
+            <div className="grid gap-6 @md/field-group:grid-cols-2">
+              <TextField id={`${id}-emotion`} label="Emotion" autoComplete="off" placeholder="Calm, rushed, unsure" error={errors.emotion?.message} {...form.register("emotion")} />
+              <SelectField id={`${id}-rating`} label="How well did you follow your plan?" error={errors.rating?.message} {...form.register("rating")}>
+                <option value="" className="bg-card">
+                  No rating
+                </option>
+                {["1, not at all", "2", "3", "4", "5, completely"].map((text, index) => (
+                  <option key={text} value={index + 1} className="bg-card">
+                    {text}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </FieldGroup>
         </div>
         <SaveRow label={trade ? "Save trade" : "Add trade"} pending={save.isPending} error={errors.root?.message}>
           {children}

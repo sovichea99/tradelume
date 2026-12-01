@@ -46,7 +46,7 @@ export function EditAccountForm({ account }: { account: Account }) {
           </div>
           {demo && <Amount value={account.startBalance} currency={account.currency} className="text-2xl" />}
         </div>
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-6 @md/field-group:grid-cols-2">
           <TextField id={`${account.id}-name`} label="Account name" autoComplete="off" error={errors.name?.message} {...form.register("name")} />
           {!demo && (
             <>

@@ -19,7 +19,7 @@ export function NewTradePage() {
   const account = useSelectedAccount();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2 motion-safe:animate-rise">
         <BackToTrades />
         <h1 className="font-heading text-4xl font-semibold tracking-tight">Add trade</h1>

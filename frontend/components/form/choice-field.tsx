@@ -8,7 +8,7 @@ export function ChoiceField({ legend, options, className, ...props }: Props) {
   return (
     <fieldset className={cn("flex flex-col gap-2", className)}>
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @md/field-group:grid-cols-2">
         {options.map(({ value, title, text }) => (
           <label
             key={value}

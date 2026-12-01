@@ -51,7 +51,7 @@ export function SettingsForm({ me }: { me: Me }) {
     <form noValidate onSubmit={form.handleSubmit((values) => save.mutate(values))} className="panel p-6 sm:p-8">
       <FieldGroup className="gap-6">
         <TextField id="settings-name" label="Name" autoComplete="name" error={errors.displayName?.message} {...form.register("displayName")} />
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-6 @md/field-group:grid-cols-2">
           <SelectField
             id="settings-timezone"
             label="Timezone"

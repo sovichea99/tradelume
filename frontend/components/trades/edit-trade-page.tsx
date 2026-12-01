@@ -23,7 +23,7 @@ export function EditTradePage() {
   const missing = trade.error instanceof ApiError && (trade.error.status === 404 || trade.error.status === 400);
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2 motion-safe:animate-rise">
         <BackToTrades />
         <h1 className="font-heading text-4xl font-semibold tracking-tight">Trade</h1>
