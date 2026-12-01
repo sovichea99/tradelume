@@ -1,13 +1,19 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { useMemo } from "react";
+
 import { LoadState } from "@/components/app/load-state";
 import { BackToTrades } from "@/components/trades/back-to-trades";
 import { TradeForm } from "@/components/trades/trade-form";
 import { UsageNote } from "@/components/trades/usage-note";
 import { useSelectedAccount } from "@/lib/accounts/selected";
 import { useAccounts, useMe } from "@/lib/queries";
+import { readPrefill } from "@/lib/trades/prefill";
 
 export function NewTradePage() {
+  const params = useSearchParams();
+  const prefill = useMemo(() => readPrefill(params), [params]);
   const me = useMe();
   const accounts = useAccounts();
   const account = useSelectedAccount();
@@ -23,7 +29,7 @@ export function NewTradePage() {
       {!me.data || !accounts.data ? (
         <LoadState error={me.error ?? accounts.error} retry={() => void Promise.all([me.refetch(), accounts.refetch()])} />
       ) : account?.type === "PERSONAL" ? (
-        <TradeForm key={`${account.id} ${me.data.timezone}`} account={account} timezone={me.data.timezone} trade={null} />
+        <TradeForm key={`${account.id} ${me.data.timezone} ${params}`} account={account} timezone={me.data.timezone} trade={null} prefill={prefill} />
       ) : (
         <p className="panel p-6 text-pretty">
           {account

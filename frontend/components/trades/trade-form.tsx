@@ -17,6 +17,7 @@ import { api, ApiError, type Account, type Trade } from "@/lib/api";
 import { showFormError } from "@/lib/form-error";
 import { useTradeChanged } from "@/lib/queries";
 import { toLocalInput } from "@/lib/time";
+import type { Prefill } from "@/lib/trades/prefill";
 import { tradeSchema, toFields, toForm, toMoment, type TradeForm as Values } from "@/lib/trades/schema";
 
 const SIDES = [
@@ -30,23 +31,25 @@ type Props = {
   timezone: string;
   /** Null to add a trade. */
   trade: Trade | null;
+  /** For a new trade. Give the form another key when it changes. */
+  prefill?: Prefill;
   onSaved?: (saved: Trade) => void;
   onConflict?: () => void;
   children?: React.ReactNode;
 };
 
-export function TradeForm({ account, timezone, trade, onSaved, onConflict, children }: Props) {
+export function TradeForm({ account, timezone, trade, prefill, onSaved, onConflict, children }: Props) {
   // Next.js can keep another trade form in the page, hidden. Equal ids would mix up their labels.
   const id = useId();
   const router = useRouter();
   const changed = useTradeChanged();
-  const form = useForm<Values>({ resolver: zodResolver(tradeSchema), defaultValues: toForm(trade, timezone) });
+  const form = useForm<Values>({ resolver: zodResolver(tradeSchema), defaultValues: toForm(trade, timezone, prefill) });
   const { errors } = form.formState;
   const closed = useWatch({ control: form.control, name: "closed" });
   const { reset } = form;
 
   // Next.js keeps hidden pages in memory. A finished new trade must not come back as a draft.
-  useLayoutEffect(() => () => reset(toForm(trade, timezone)), [reset, trade, timezone]);
+  useLayoutEffect(() => () => reset(toForm(trade, timezone, prefill)), [reset, trade, timezone, prefill]);
 
   const save = useMutation({
     mutationFn: ({ values, openedAt, closedAt }: { values: Values; openedAt: string; closedAt: string | null }) => {

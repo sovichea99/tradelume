@@ -38,7 +38,7 @@ One item per session. Tick it when tests pass.
 - [x] 4.5 Dashboard UI
 
 ## Week 5: Risk, journal, analytics
-- [ ] 5.1 Lot size calculator (API + UI)
+- [x] 5.1 Lot size calculator (API + UI)
 - [ ] 5.2 Daily loss limit, max trades per day, warning banner
 - [ ] 5.3 Tags, emotion and rating
 - [ ] 5.4 Breakdown analytics (session, weekday, hour, setup)

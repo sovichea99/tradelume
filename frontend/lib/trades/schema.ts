@@ -48,7 +48,7 @@ export const tradeSchema = z
 
 export type TradeForm = z.infer<typeof tradeSchema>;
 
-export function toForm(trade: Trade | null, timezone: string): TradeForm {
+export function toForm(trade: Trade | null, timezone: string, prefill?: Partial<TradeForm>): TradeForm {
   return {
     side: trade?.side ?? "BUY",
     lot: trade?.lot ?? "",
@@ -63,6 +63,7 @@ export function toForm(trade: Trade | null, timezone: string): TradeForm {
     notes: trade?.notes ?? "",
     emotion: trade?.emotion ?? "",
     rating: trade?.rating?.toString() ?? "",
+    ...prefill,
   };
 }
 

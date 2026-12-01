@@ -3,12 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Amount } from "@/components/accounts/amount";
 import { TextField } from "@/components/form/text-field";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { UNIT } from "@/lib/accounts/labels";
 import { useSelectedAccount } from "@/lib/accounts/selected";
@@ -18,6 +19,7 @@ import { formatMoney, roundToCents } from "@/lib/format";
 import { usePrices } from "@/lib/price/socket";
 import { useAccounts, useOverview } from "@/lib/queries";
 import { EMPTY, isAboveZero, isSameInput, lotSizeSchema, type LotSizeForm as Values } from "@/lib/risk/schema";
+import { newTradeHref } from "@/lib/trades/prefill";
 import { cn } from "@/lib/utils";
 
 /** A result belongs to the account it was calculated for, because the unit comes from that account. */
@@ -122,7 +124,7 @@ export function LotSizeCalculator() {
         </FieldGroup>
       </form>
 
-      <div aria-live="polite">{result && <Result shown={result} outdated={!isSameInput(values, result.input)} />}</div>
+      <div aria-live="polite">{result && <Result shown={result} outdated={!isSameInput(values, result.input)} canTrade={account?.type === "PERSONAL"} />}</div>
     </section>
   );
 }
@@ -147,7 +149,7 @@ function LivePrice({ onUse }: { onUse: (price: string) => void }) {
   );
 }
 
-function Result({ shown, outdated }: { shown: Shown; outdated: boolean }) {
+function Result({ shown, outdated, canTrade }: { shown: Shown; outdated: boolean; canTrade: boolean }) {
   const { input, result, currency } = shown;
   const lots = currency === "USC" ? "cent lots" : "lots";
   return (
@@ -172,6 +174,20 @@ function Result({ shown, outdated }: { shown: Shown; outdated: boolean }) {
             </li>
           ))}
         </ul>
+      )}
+      {canTrade && !outdated && isAboveZero(result.lot) && (
+        <Link
+          href={newTradeHref({
+            // A stop below the entry protects a buy, a stop above it a sell.
+            side: Number(input.stopLoss) < Number(input.entryPrice) ? "BUY" : "SELL",
+            lot: result.lot,
+            entryPrice: input.entryPrice,
+            stopLoss: input.stopLoss,
+          })}
+          className={cn(buttonVariants({ variant: "outline" }), "h-11 px-5 text-base")}
+        >
+          Use for a trade
+        </Link>
       )}
       {outdated && <p className="text-sm text-muted-foreground">These numbers are for the earlier inputs. Calculate again to update them.</p>}
     </div>
