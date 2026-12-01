@@ -37,6 +37,16 @@ const HINTS: Record<Tool, string> = {
   erase: "Click a drawing to erase it. Esc when you are done.",
 };
 
+function ictCandles(timeframe: Timeframe, epoch: number, wanted: boolean) {
+  return {
+    queryKey: ["ict-candles", timeframe, epoch],
+    queryFn: () => api.candles(timeframe),
+    enabled: epoch > 0 && wanted,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: false,
+  };
+}
+
 export function ChartPage() {
   const me = useMe();
   const prices = usePrices();
@@ -65,13 +75,8 @@ export function ChartPage() {
   const [ict, setIct] = useStored("tradelume-ict", parseIct);
   const [analysis, setAnalysis] = useState<Analysis>(NOTHING);
   // The server has them in memory, so reading them again costs no request to the provider.
-  const quarters = useQuery({
-    queryKey: ["quarters", prices.epoch],
-    queryFn: () => api.candles("15m"),
-    enabled: prices.epoch > 0 && ict.length > 0,
-    refetchInterval: 60_000,
-    refetchOnWindowFocus: false,
-  });
+  const quarters = useQuery(ictCandles("15m", prices.epoch, ict.length > 0));
+  const fourHours = useQuery(ictCandles("4h", prices.epoch, ict.includes("setup")));
   const [tool, setTool] = useState<Tool | null>(null);
 
   const [chosen, setSelected] = useState<Drawing | null>(null);
@@ -209,6 +214,7 @@ export function ChartPage() {
                 onChange={change}
                 ict={ict}
                 quarters={quarters.data}
+                fourHours={fourHours.data}
                 onAnalysis={setAnalysis}
                 className="size-full"
               />

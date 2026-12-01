@@ -1,7 +1,7 @@
 import type { IPrimitivePaneView, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time } from "lightweight-charts";
 
 import { toIndex } from "@/lib/price/drawings";
-import { NOTHING, STATE_NAMES, type Analysis, type IctId } from "@/lib/price/ict";
+import { currentSetups, NOTHING, STATE_NAMES, type Analysis, type IctId } from "@/lib/price/ict";
 
 const BULL = "#5fd6a4";
 const BEAR = "#ff9c94";
@@ -81,7 +81,8 @@ export class IctLayer implements ISeriesPrimitive<Time> {
   }
 
   private lines(context: CanvasRenderingContext2D, { width }: { width: number }) {
-    const { levels, sweeps, gaps, shifts, setups } = this.analysis;
+    const { levels, sweeps, gaps, shifts } = this.analysis;
+    const setups = currentSetups(this.analysis);
     if (this.shown.includes("fvg")) {
       for (const { bull, top, from } of gaps.filter(({ filledAt }) => filledAt === null).slice(-OPEN_GAPS)) {
         text(context, bull ? "FVG +" : "FVG −", Math.max(this.x(from), 0) + 4, this.y(top) - 4, bull ? BULL : BEAR);

@@ -33,6 +33,8 @@ export type Setup = {
   /** When all three were there. */
   at: number;
   session: Session["name"] | null;
+  /** The direction on 4h when the setup was complete, true for up. */
+  trend: boolean | null;
   /** By fixed rules: the near edge of the gap, a little beyond the sweep, and twice the risk. Without spread. */
   entry: number;
   stop: number;
@@ -43,9 +45,9 @@ export type Setup = {
 };
 export const STATE_NAMES: Record<State, string> = { waiting: "Waiting", entered: "Entered", target: "Target", stopped: "Stopped", missed: "Missed", expired: "Expired" };
 
-export type Analysis = { sessions: Session[]; levels: Level[]; sweeps: Sweep[]; gaps: Gap[]; shifts: Shift[]; setups: Setup[]; /** The start of the newest closed candle. */ until: number };
+export type Analysis = { sessions: Session[]; levels: Level[]; sweeps: Sweep[]; gaps: Gap[]; shifts: Shift[]; setups: Setup[]; /** The end of the newest closed candle. */ until: number; /** The direction on 4h now, true for up. */ trend: boolean | null };
 
-export const NOTHING: Analysis = { sessions: [], levels: [], sweeps: [], gaps: [], shifts: [], setups: [], until: 0 };
+export const NOTHING: Analysis = { sessions: [], levels: [], sweeps: [], gaps: [], shifts: [], setups: [], until: 0, trend: null };
 
 const HOUR = 3_600;
 const QUARTER = 900;
@@ -56,6 +58,7 @@ const MIN_GAP = 0.25;
 const STOP_ROOM = 0.1;
 const REWARD = 2;
 const ENTER_WITHIN = 24;
+const FOUR_HOURS = 4 * HOUR;
 
 // ---- New York time ----
 
@@ -226,6 +229,16 @@ export function shiftsOf(bars: Bar[]): Shift[] {
 
 // ---- Together ----
 
+/** Open setups, and those that ended within the last 4 hours. Older ones say nothing about now. */
+export function currentSetups({ setups, until }: Analysis): Setup[] {
+  return setups.filter(({ endedAt }) => endedAt === null || until - endedAt <= FOUR_HOURS);
+}
+
+/** The direction of the last structure shift on 4h that was known at that moment. */
+function trendAt(shifts: Shift[], moment: number): boolean | null {
+  return shifts.findLast(({ at }) => at + FOUR_HOURS <= moment)?.bull ?? null;
+}
+
 /** Where one candle touches both the stop and the target, the stop counts: the candle does not tell which came first. */
 function follow(bars: Bar[], index: number, bull: boolean, entry: number, stop: number, target: number): { state: State; endedAt: number | null } {
   let entered = false;
@@ -247,7 +260,7 @@ function follow(bars: Bar[], index: number, bull: boolean, entry: number, stop: 
 }
 
 /** A sweep, then a shift the same way, with a gap that the move left. */
-function setupsOf(bars: Bar[], sweeps: Sweep[], shifts: Shift[], gaps: Gap[]): Setup[] {
+function setupsOf(bars: Bar[], seconds: number, trends: Shift[], sweeps: Sweep[], shifts: Shift[], gaps: Gap[]): Setup[] {
   const setups: Setup[] = [];
   const average = ranges(bars);
   for (const shift of shifts) {
@@ -265,7 +278,7 @@ function setupsOf(bars: Bar[], sweeps: Sweep[], shifts: Shift[], gaps: Gap[]): S
     const stop = shift.bull ? extreme - room : extreme + room;
     const target = entry + REWARD * (entry - stop);
     const end = bars[index];
-    setups.push({ bull: shift.bull, sweep, extreme, shift, gap, at: end.time, session: sessionAt(end.time), entry, stop, target, ...follow(bars, index, shift.bull, entry, stop, target) });
+    setups.push({ bull: shift.bull, sweep, extreme, shift, gap, at: end.time, session: sessionAt(end.time), trend: trendAt(trends, end.time + seconds), entry, stop, target, ...follow(bars, index, shift.bull, entry, stop, target) });
   }
   return setups;
 }
@@ -287,7 +300,7 @@ function upToDate(quarters: Bar[], bars: Bar[], seconds: number): Bar[] {
 }
 
 /** `bars` and `quarters` (15 minutes) may end with a candle that is still open; patterns leave it out. */
-export function analyze(bars: Bar[], seconds: number, quarters: Bar[], now: number): Analysis {
+export function analyze(bars: Bar[], seconds: number, quarters: Bar[], fourHours: Bar[], now: number): Analysis {
   const closed = bars.filter(({ time }) => time + seconds <= now);
   // Days and sessions need candles shorter than a session.
   const intraday = seconds <= HOUR;
@@ -295,5 +308,6 @@ export function analyze(bars: Bar[], seconds: number, quarters: Bar[], now: numb
   const sweeps = sweepsOf(closed, levels);
   const gaps = gapsOf(closed);
   const shifts = shiftsOf(closed);
-  return { sessions: intraday ? sessionsOf(bars, seconds) : [], levels, sweeps, gaps, shifts, setups: setupsOf(closed, sweeps, shifts, gaps), until: closed.at(-1)?.time ?? 0 };
+  const trends = shiftsOf(fourHours.filter(({ time }) => time + FOUR_HOURS <= now));
+  return { sessions: intraday ? sessionsOf(bars, seconds) : [], levels, sweeps, gaps, shifts, setups: setupsOf(closed, seconds, trends, sweeps, shifts, gaps), until: (closed.at(-1)?.time ?? -seconds) + seconds, trend: trendAt(trends, now) };
 }

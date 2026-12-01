@@ -1,6 +1,6 @@
 import { Check, Minus } from "lucide-react";
 
-import { STATE_NAMES, type Analysis, type State } from "@/lib/price/ict";
+import { currentSetups, STATE_NAMES, type Analysis, type State } from "@/lib/price/ict";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -15,16 +15,14 @@ const STATE: Record<State, string> = {
 
 /** The newest setup with its levels, to be checked by hand. */
 export function IctStatus({ analysis, timezone, intraday }: { analysis: Analysis; timezone: string; intraday: boolean }) {
-  const newest = analysis.setups.at(-1);
-  // An older one says nothing about now.
-  const setup = newest && analysis.until - newest.at <= 86_400 ? newest : undefined;
+  const setup = currentSetups(analysis).at(-1);
   const count = (state: State) => analysis.setups.filter((known) => known.state === state).length;
   return (
     <section aria-label="ICT setup" className="flex flex-col gap-2 rounded-xl border p-3 text-sm">
       {!intraday ? (
         <p>ICT setups need a timeframe of 1h or less.</p>
       ) : !setup ? (
-        <p>No ICT setup in the last 24 hours, so there is no entry.</p>
+        <p>No ICT entry right now. {analysis.trend !== null && `The 4h direction is ${analysis.trend ? "up" : "down"}.`}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -44,6 +42,10 @@ export function IctStatus({ analysis, timezone, intraday }: { analysis: Analysis
             <Item met text={`Sweep of ${setup.sweep.level.name}`} />
             <Item met text="MSS" />
             <Item met text="FVG" />
+            <Item
+              met={setup.trend === setup.bull}
+              text={setup.trend === null ? "4h direction unknown" : `4h direction ${setup.trend ? "up" : "down"}${setup.trend === setup.bull ? "" : ", against this entry"}`}
+            />
             <Item met={setup.session !== null && setup.session !== "Asia"} text={setup.session ? `${setup.session} session` : "Outside of the sessions"} />
           </ul>
         </>

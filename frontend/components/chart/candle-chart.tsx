@@ -51,6 +51,8 @@ type Props = {
   ict: IctId[];
   /** Candles of 15 minutes, for the levels. */
   quarters: Candle[] | undefined;
+  /** For the direction. */
+  fourHours: Candle[] | undefined;
   onAnalysis: (analysis: Analysis) => void;
   className?: string;
 };
@@ -61,7 +63,7 @@ const PALE = "rgba(195, 207, 199, 0.45)";
 type PlotSeries = ISeriesApi<"Line"> | ISeriesApi<"Histogram">;
 
 /** Rising candles are solid, falling candles are hollow, so color is never the only signal. */
-export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, selected, onSelect, onChange, ict, quarters, onAnalysis, className }: Props) {
+export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, selected, onSelect, onChange, ict, quarters, fourHours, onAnalysis, className }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -277,10 +279,10 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
   // Again for each new candle, when the one before is closed.
   const newest = update?.candle ? Math.floor(Date.parse(update.candle.time) / 1000 / seconds) : 0;
   useEffect(() => {
-    const analysis = ict.length === 0 ? NOTHING : analyze(bars.current, seconds, (quarters ?? []).map(toBar), Date.now() / 1000);
+    const analysis = ict.length === 0 ? NOTHING : analyze(bars.current, seconds, (quarters ?? []).map(toBar), (fourHours ?? []).map(toBar), Date.now() / 1000);
     ictLayer.current?.set(analysis, ict, bars.current.map(({ time }) => time), seconds);
     onAnalysis(analysis);
-  }, [candles, quarters, seconds, ict, newest, onAnalysis]);
+  }, [candles, quarters, fourHours, seconds, ict, newest, onAnalysis]);
   useEffect(() => () => onAnalysis(NOTHING), [onAnalysis]);
 
   return (
