@@ -21,11 +21,11 @@ type Props = {
   onTool: (tool: Tool | null) => void;
   lines: number;
   onClear: () => void;
-  full: boolean;
-  onFull: (full: boolean) => void;
+  expanded: boolean;
+  onExpanded: (expanded: boolean) => void;
 };
 
-export function ChartTools({ indicators, onIndicators, tool, onTool, lines, onClear, full, onFull }: Props) {
+export function ChartTools({ indicators, onIndicators, tool, onTool, lines, onClear, expanded, onExpanded }: Props) {
   const toggle = (id: IndicatorId, on: boolean) =>
     onIndicators((current) => INDICATORS.map((item) => item.id).filter((item) => (item === id ? on : current.includes(item))));
 
@@ -72,8 +72,8 @@ export function ChartTools({ indicators, onIndicators, tool, onTool, lines, onCl
       </div>
 
       <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-      <Button variant="ghost" size="icon-lg" title={full ? "Exit full screen" : "Full screen"} aria-label={full ? "Exit full screen" : "Full screen"} onClick={() => onFull(!full)}>
-        {full ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
+      <Button variant="ghost" size="icon-lg" title={expanded ? "Shrink chart" : "Expand chart"} aria-label={expanded ? "Shrink chart" : "Expand chart"} onClick={() => onExpanded(!expanded)}>
+        {expanded ? <Minimize aria-hidden /> : <Maximize aria-hidden />}
       </Button>
     </div>
   );

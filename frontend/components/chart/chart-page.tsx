@@ -3,11 +3,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 import { ChartTools } from "@/components/chart/chart-tools";
 import { ChartNotice } from "@/components/chart/chart-notice";
-import { useFullScreen } from "@/components/chart/use-full-screen";
 import { LoadState } from "@/components/app/load-state";
 import { LotSizeCalculator } from "@/components/risk/lot-size-calculator";
 import { Button } from "@/components/ui/button";
@@ -53,8 +52,10 @@ export function ChartPage() {
   const shown = candles.data?.timeframe === timeframe ? candles.data.loaded : null;
   const { update } = prices;
 
-  const section = useRef<HTMLElement>(null);
-  const [full, setFull] = useFullScreen(section);
+  // Fills the page, next to the navigation. app/(app)/layout.tsx looks for data-chart-expanded.
+  const [expanded, setExpanded] = useState(false);
+  // Next.js keeps hidden pages in memory, and a hidden chart must not shape the page that is shown.
+  useLayoutEffect(() => () => setExpanded(false), []);
   const [indicators, setIndicators] = useStored("tradelume-indicators", parseIndicators);
   const [drawings, setDrawings] = useStored(drawingsKey(me.data?.id ?? "", SYMBOL), parseDrawings);
   const [tool, setTool] = useState<Tool | null>(null);
@@ -76,23 +77,23 @@ export function ChartPage() {
   );
 
   useEffect(() => {
-    if (!tool && !full) return;
+    if (!tool && !expanded) return;
     const onKey = (event: KeyboardEvent) => {
       // An open menu closes first.
       if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("[data-slot=dropdown-menu-content]")) return;
       if (tool) setTool(null);
-      else setFull(false);
+      else setExpanded(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [tool, full, setFull]);
+  }, [tool, expanded]);
 
   const panes = indicators.filter((id) => id === "rsi" || id === "macd").length;
-  const height = full ? "min-h-0 flex-1" : HEIGHTS[panes];
+  const height = expanded ? "min-h-0 flex-1" : HEIGHTS[panes];
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 motion-safe:animate-rise">
+    <div data-chart-expanded={expanded || undefined} className={cn("flex flex-col", expanded ? "min-h-0 flex-1 gap-2" : "gap-6")}>
+      <div className={cn(expanded ? "hidden" : "flex", "flex-wrap items-end justify-between gap-x-8 gap-y-4 motion-safe:animate-rise")}>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-heading text-4xl font-semibold tracking-tight">{SYMBOL_NAME}</h1>
@@ -105,18 +106,12 @@ export function ChartPage() {
 
       <StatusNote prices={prices} timezone={me.data?.timezone} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className={expanded ? "flex min-h-0 flex-1" : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"}>
         <section
-          ref={section}
           aria-label="Price chart"
-          className={cn(
-            "flex min-w-0 flex-col",
-            full
-              ? "fixed inset-0 z-40 gap-2 bg-background pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]"
-              : "panel gap-4 p-3 sm:p-5",
-          )}
+          className={cn("panel flex min-w-0 flex-col p-3", expanded ? "min-h-0 flex-1 gap-2" : "gap-4 sm:p-5")}
         >
-          {full && (
+          {expanded && (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <span className="font-heading text-xl font-semibold">{SYMBOL_NAME}</span>
               <StatusBadge prices={prices} />
@@ -145,8 +140,8 @@ export function ChartPage() {
                 setDrawings(() => []);
                 setTool(null);
               }}
-              full={full}
-              onFull={setFull}
+              expanded={expanded}
+              onExpanded={setExpanded}
             />
           </div>
           <div className={cn("relative", height)}>
@@ -178,7 +173,10 @@ export function ChartPage() {
             <ChartNotice />
           </p>
         </section>
-        <LotSizeCalculator />
+        {/* Keeps what was typed. */}
+        <div className={cn(expanded && "hidden")}>
+          <LotSizeCalculator />
+        </div>
       </div>
     </div>
   );
