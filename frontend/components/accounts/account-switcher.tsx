@@ -14,7 +14,7 @@ export function AccountSwitcher() {
       aria-label="Account"
       value={selected.id}
       onChange={(event) => selectAccount(event.target.value)}
-      className="min-w-0 max-sm:order-last max-sm:w-full sm:max-w-64 [&>select]:h-9 [&>select]:truncate"
+      className="min-w-0 max-md:order-last max-md:w-full md:max-w-64 [&>select]:h-9 [&>select]:truncate"
     >
       {accounts.data.map((account) => (
         <option key={account.id} value={account.id} className="bg-card">

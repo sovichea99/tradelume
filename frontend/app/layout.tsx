@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "Record your trades, see daily profit and loss, and control risk next to a live chart.",
 };
 
-export const viewport: Viewport = { themeColor: "#0c2a1d", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0c2a1d", colorScheme: "dark", viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

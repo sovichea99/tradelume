@@ -9,13 +9,12 @@ import { formatDate } from "@/lib/time";
 
 const count = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
 
-export function Stats({ overview, openTrades, period }: { overview: Overview; openTrades: number; period: string }) {
+export function Stats({ overview, period }: { overview: Overview; period: string }) {
   const { currency } = overview;
-  const open = openTrades === 0 ? "" : ` ${count(openTrades, "open trade is", "open trades are")} not included.`;
   return (
     <dl className="grid gap-px overflow-hidden rounded-[1.35rem] border bg-border sm:grid-cols-2 lg:grid-cols-4">
-      <Stat label="Balance" note={`From closed trades.${open}`}>
-        <Amount value={roundToCents(overview.endBalance)} currency={currency} className="text-2xl font-medium" />
+      <Stat label="Balance before" note={`Where this period starts: ${period.toLowerCase()}.`}>
+        <Amount value={roundToCents(overview.startBalance)} currency={currency} className="text-2xl font-medium" />
       </Stat>
       <Stat label="Total P/L" note={`${period}, ${count(overview.tradeCount, "closed trade", "closed trades")}.`}>
         <Pnl value={overview.totalPnl} currency={currency} className="text-2xl font-medium" />
