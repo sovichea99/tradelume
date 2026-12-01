@@ -17,7 +17,7 @@ export function parseIct(stored: unknown): IctId[] {
 }
 
 export type Session = { name: "Asia" | "London" | "New York" | "Silver Bullet"; from: number; to: number };
-export type Level = { name: "PDH" | "PDL" | "Asia H" | "Asia L"; high: boolean; price: number; from: number; until: number };
+export type Level = { name: "PDH" | "PDL" | "Asia H" | "Asia L" | "swing H" | "swing L"; high: boolean; price: number; from: number; until: number };
 export type Sweep = { level: Level; bull: boolean; /** The furthest price beyond the level. */ extreme: number; at: number; index: number; start: number };
 export type Gap = { bull: boolean; top: number; bottom: number; /** The candle in the middle. */ from: number; at: number; index: number; filledAt: number | null };
 export type Shift = { bull: boolean; price: number; from: number; at: number; index: number };
@@ -54,6 +54,9 @@ const QUARTER = 900;
 const CLOSE_BACK_WITHIN = 3;
 const SWING = 2;
 const SHIFT_WITHIN = 24;
+// A swing that counts as a level is the furthest of this many candles on both sides, so it is known that much later.
+const LEVEL_SWING = 10;
+const LEVEL_LASTS = 100;
 const MIN_GAP = 0.25;
 const STOP_ROOM = 0.1;
 const REWARD = 2;
@@ -142,6 +145,24 @@ function pair(high: Level["name"], low: Level["name"], bars: Bar[], from: number
     { name: high, high: true, price: Math.max(...bars.map((bar) => bar.high)), from, until },
     { name: low, high: false, price: Math.min(...bars.map((bar) => bar.low)), from, until },
   ];
+}
+
+/** Weaker than the levels of a day or a session. */
+export function isSwing({ name }: Level): boolean {
+  return name === "swing H" || name === "swing L";
+}
+
+function swingLevelsOf(bars: Bar[], seconds: number): Level[] {
+  const levels: Level[] = [];
+  for (let index = LEVEL_SWING; index + LEVEL_SWING < bars.length; index++) {
+    const { high, low } = bars[index];
+    const around = [...bars.slice(index - LEVEL_SWING, index), ...bars.slice(index + 1, index + LEVEL_SWING + 1)];
+    const from = bars[index + LEVEL_SWING].time + seconds;
+    const until = from + LEVEL_LASTS * seconds;
+    if (around.every((bar) => bar.high < high)) levels.push({ name: "swing H", high: true, price: high, from, until });
+    if (around.every((bar) => bar.low > low)) levels.push({ name: "swing L", high: false, price: low, from, until });
+  }
+  return levels;
 }
 
 /** The first time the price goes beyond a level and closes back within three candles. */
@@ -264,14 +285,17 @@ function setupsOf(bars: Bar[], seconds: number, trends: Shift[], sweeps: Sweep[]
   const setups: Setup[] = [];
   const average = ranges(bars);
   for (const shift of shifts) {
-    const sweep = sweeps.findLast(({ bull, index, start }) => bull === shift.bull && index <= shift.index && shift.index - start <= SHIFT_WITHIN);
+    const possible = sweeps.filter(
+      (sweep) => sweep.bull === shift.bull && sweep.index <= shift.index && shift.index - sweep.start <= SHIFT_WITHIN && !setups.some((known) => known.sweep === sweep),
+    );
+    const sweep = possible.findLast(({ level }) => !isSwing(level)) ?? possible.at(-1);
     if (!sweep) continue;
     // The price may go a little further again before it turns.
     const move = bars.slice(sweep.start, shift.index + 1);
     const extreme = shift.bull ? Math.min(...move.map(({ low }) => low)) : Math.max(...move.map(({ high }) => high));
     // The first gap of the move. The last candle of it may be the one after the shift.
     const gap = gaps.find(({ bull, index }) => bull === shift.bull && index - 1 >= sweep.start && index <= shift.index + 1);
-    if (!gap || setups.some((known) => known.sweep === sweep)) continue;
+    if (!gap || setups.some((known) => known.gap === gap)) continue;
     const index = Math.max(shift.index, gap.index);
     const room = STOP_ROOM * (average[index] ?? 0);
     const entry = shift.bull ? gap.top : gap.bottom;
@@ -305,7 +329,7 @@ export function analyze(bars: Bar[], seconds: number, quarters: Bar[], fourHours
   // Days and sessions need candles shorter than a session.
   const intraday = seconds <= HOUR;
   const levels = intraday ? levelsOf(upToDate(quarters, bars, seconds)) : [];
-  const sweeps = sweepsOf(closed, levels);
+  const sweeps = sweepsOf(closed, intraday ? [...levels, ...swingLevelsOf(closed, seconds)] : []);
   const gaps = gapsOf(closed);
   const shifts = shiftsOf(closed);
   const trends = shiftsOf(fourHours.filter(({ time }) => time + FOUR_HOURS <= now));

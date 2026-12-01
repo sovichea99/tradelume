@@ -1,6 +1,6 @@
 import { Check, Minus } from "lucide-react";
 
-import { currentSetups, STATE_NAMES, type Analysis, type State } from "@/lib/price/ict";
+import { currentSetups, isSwing, STATE_NAMES, type Analysis, type State } from "@/lib/price/ict";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,7 @@ export function IctStatus({ analysis, timezone, intraday }: { analysis: Analysis
             <Price label="Risk" value={Math.abs(setup.entry - setup.stop)} />
           </dl>
           <ul className="flex flex-wrap gap-x-5 gap-y-1">
-            <Item met text={`Sweep of ${setup.sweep.level.name}`} />
+            <Item met={!isSwing(setup.sweep.level)} text={isSwing(setup.sweep.level) ? `Sweep of a ${setup.sweep.level.name} only, weaker` : `Sweep of ${setup.sweep.level.name}`} />
             <Item met text="MSS" />
             <Item met text="FVG" />
             <Item
