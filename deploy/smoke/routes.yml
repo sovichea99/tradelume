@@ -2,11 +2,14 @@
 http:
   routers:
     backend:
-      rule: PathPrefix(`/api`) || Path(`/ws`)
+      rule: PathPrefix(`/api`)
       service: backend
+    live:
+      rule: PathPrefix(`/ws`)
+      service: backend
+    # No priorities, as in an ingress: the longest rule wins.
     frontend:
       rule: PathPrefix(`/`)
-      priority: 1
       service: frontend
   services:
     backend:
