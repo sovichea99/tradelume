@@ -1,0 +1,64 @@
+# Starts both images as on the server, with a throwaway database and simulated prices:
+#   export SMOKE_SECRET=$(openssl rand -hex 32)
+#   docker compose -f docker-compose.smoke.yml up --build --wait
+#   open http://localhost:8088
+#   docker compose -f docker-compose.smoke.yml down
+name: tradelume-smoke
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tradelume
+      POSTGRES_USER: tradelume
+      POSTGRES_PASSWORD: ${SMOKE_SECRET:?Set SMOKE_SECRET, see the top of this file}
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tradelume -d tradelume"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    image: ${BACKEND_IMAGE:-tradelume:backend-local}
+    build: backend
+    environment:
+      DB_HOST: postgres
+      POSTGRES_DB: tradelume
+      POSTGRES_USER: tradelume
+      POSTGRES_PASSWORD: ${SMOKE_SECRET}
+      JWT_SECRET: ${SMOKE_SECRET}
+      PRICE_PROVIDER: fake
+      APP_ORIGIN: http://localhost:8088
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-tradelume:frontend-local}
+    build: frontend
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/login').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The same router as in k3s.
+  proxy:
+    image: traefik:v3.7
+    command: ["--entrypoints.web.address=:8088", "--providers.file.filename=/routes.yml", "--ping", "--ping.entrypoint=web"]
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - ./deploy/smoke/routes.yml:/routes.yml:ro
+    healthcheck:
+      # Healthy only when the backend is, including its database.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://backend:8080/actuator/health/readiness"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_started

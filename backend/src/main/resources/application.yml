@@ -24,6 +24,16 @@ server:
     # Reads the rest of a refused upload, so that the client gets the answer instead of a broken connection.
     max-swallow-size: 20MB
 
+management:
+  endpoint:
+    health:
+      # Alive: the process. Ready: also the database, so that no requests arrive before it.
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+
 app:
   origin: ${APP_ORIGIN:http://localhost:3000}
   uploads:

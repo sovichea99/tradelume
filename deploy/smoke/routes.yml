@@ -1,0 +1,17 @@
+# Like the ingress in k3s: the API and the live prices go to the backend, the rest to the frontend.
+http:
+  routers:
+    backend:
+      rule: PathPrefix(`/api`) || Path(`/ws`)
+      service: backend
+    frontend:
+      rule: PathPrefix(`/`)
+      priority: 1
+      service: frontend
+  services:
+    backend:
+      loadBalancer:
+        servers: [{ url: "http://backend:8080" }]
+    frontend:
+      loadBalancer:
+        servers: [{ url: "http://frontend:3000" }]

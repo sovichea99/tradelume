@@ -1,0 +1,6 @@
+# Only what the build needs. Secrets, uploads and compiled files stay out.
+*
+!.mvn
+!mvnw
+!pom.xml
+!src/main

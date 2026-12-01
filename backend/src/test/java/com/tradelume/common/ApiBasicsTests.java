@@ -130,6 +130,8 @@ class ApiBasicsTests extends IntegrationTest {
 	@WithAnonymousUser
 	void healthIsPublic() {
 		get("/actuator/health").expectStatus().isOk();
+		get("/actuator/health/liveness").expectStatus().isOk();
+		get("/actuator/health/readiness").expectStatus().isOk();
 	}
 
 	@Test

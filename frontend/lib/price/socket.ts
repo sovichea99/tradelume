@@ -37,7 +37,7 @@ function receive(update: PriceUpdate) {
 
 function socketUrl(): string {
   if (process.env.NEXT_PUBLIC_WS_URL) return process.env.NEXT_PUBLIC_WS_URL;
-  // In development the WebSocket goes straight to the backend. In production Nginx serves both.
+  // In development the WebSocket goes straight to the backend. In production Traefik serves both.
   if (process.env.NODE_ENV === "development") return "ws://localhost:8080/ws";
   return `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`;
 }

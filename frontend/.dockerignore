@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+coverage
+.env*
+*.pem
+*.key
+*.log
+*.tsbuildinfo
+Dockerfile
+.dockerignore

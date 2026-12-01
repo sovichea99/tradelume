@@ -1,4 +1,4 @@
-# backend, frontend and nginx services are added in the deployment tasks (docs/TASKS.md).
+# The database for development. docker-compose.smoke.yml starts the whole app from its images.
 # The old project name is kept on purpose: it is part of the database volume name.
 name: gold-tracker
 
