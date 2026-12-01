@@ -1,8 +1,8 @@
 package com.tradelume.price;
 
 import java.time.Clock;
+import java.util.Random;
 import java.util.function.Supplier;
-import java.util.random.RandomGenerator;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.SmartLifecycle;
@@ -21,7 +21,7 @@ public class PriceFeedService implements SmartLifecycle {
 	PriceFeedService(PriceProvider provider, PriceProperties properties, Clock clock,
 			CandleService candles, ApplicationEventPublisher publisher) {
 		this.feeds = () -> new PriceFeed(provider, properties.feed(), new ThreadFeedScheduler(), clock,
-				RandomGenerator.getDefault(), candles, publisher::publishEvent);
+				new Random(), candles, publisher::publishEvent);
 		this.feed = this.feeds.get();
 	}
 
