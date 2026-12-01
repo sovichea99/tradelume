@@ -68,7 +68,7 @@ export function ChartTools({ indicators, onIndicators, tool, onTool, lines, onCl
             </Button>
           );
         })}
-        {lines > 0 && <ClearButton lines={lines} onClear={onClear} />}
+        <ClearButton lines={lines} onClear={onClear} />
       </div>
 
       <span aria-hidden className="mx-1 h-5 w-px bg-border" />
@@ -87,6 +87,7 @@ function ClearButton({ lines, onClear }: { lines: number; onClear: () => void })
       variant={asking ? "destructive" : "ghost"}
       size={asking ? "lg" : "icon-lg"}
       title="Remove all lines"
+      disabled={lines === 0}
       aria-label={asking ? undefined : "Remove all lines"}
       onBlur={() => setAsking(false)}
       onClick={() => {

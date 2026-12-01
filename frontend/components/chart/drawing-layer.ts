@@ -12,7 +12,11 @@ import { distanceToSegment, toIndex, toTime, type Drawing, type Pixel, type Poin
 
 const INK = "#eef6f0";
 const ERASE = "#ff9c94";
+const GOLD = "#eac15a";
 const REACH = 10;
+
+/** The part of a line that the pointer holds. */
+export type Grip = { index: number; part: "from" | "to" | "line" };
 
 /** Draws the user's lines on the price pane. They keep their time and price, so they move with the candles. */
 export class DrawingLayer implements ISeriesPrimitive<Time> {
@@ -23,6 +27,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   private start: Point | null = null;
   private end: Point | null = null;
   private marked = -1;
+  private selected = -1;
   private axis: ISeriesPrimitiveAxisView[] = [];
   private readonly renderer: IPrimitivePaneRenderer = { draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => this.paint(context, mediaSize.width)) };
   private readonly views: IPrimitivePaneView[] = [{ zOrder: () => "top", renderer: () => this.renderer }];
@@ -82,10 +87,59 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     this.param?.requestUpdate();
   }
 
+  /** The line that can be changed. */
+  select(index: number) {
+    if (index === this.selected) return;
+    this.selected = index;
+    this.param?.requestUpdate();
+  }
+
+  /** Ends come before lines, and the selected line before others. A finger needs more room than a mouse. */
+  grip(at: Pixel, room: number): Grip | null {
+    const order = this.drawings.map((_, index) => index).sort((a, b) => Number(b === this.selected) - Number(a === this.selected));
+    for (const index of order) {
+      const drawing = this.drawings[index];
+      if (drawing.type !== "trend") continue;
+      const ends = (["from", "to"] as const).map((part) => {
+        const pixel = this.pixel(drawing[part]);
+        return { part, distance: pixel ? Math.hypot(at.x - pixel.x, at.y - pixel.y) : Infinity };
+      });
+      const nearest = ends[0].distance <= ends[1].distance ? ends[0] : ends[1];
+      if (nearest.distance <= REACH * room) return { index, part: nearest.part };
+    }
+    for (const index of order) {
+      const distance = this.distance(this.drawings[index], at);
+      if (distance !== null && distance <= 7 * room) return { index, part: "line" };
+    }
+    return null;
+  }
+
+  /** The line after the pointer has moved, or null where that is not possible. */
+  moved(drawing: Drawing, part: Grip["part"], start: Pixel, now: Pixel): Drawing | null {
+    const scale = this.param?.chart.timeScale();
+    const startPrice = this.param?.series.coordinateToPrice(start.y) ?? null;
+    const nowPrice = this.param?.series.coordinateToPrice(now.y) ?? null;
+    const startLogical = scale?.coordinateToLogical(start.x) ?? null;
+    const nowLogical = scale?.coordinateToLogical(now.x) ?? null;
+    if (startPrice === null || nowPrice === null || startLogical === null || nowLogical === null) return null;
+    if (drawing.type === "horizontal") return { ...drawing, price: round(drawing.price + nowPrice - startPrice) };
+    if (part === "line") {
+      const shift = ({ time, price }: Point): Point => ({
+        time: toTime(this.times, toIndex(this.times, time, this.seconds) + nowLogical - startLogical, this.seconds),
+        price: round(price + nowPrice - startPrice),
+      });
+      return { ...drawing, from: shift(drawing.from), to: shift(drawing.to) };
+    }
+    const point = this.pointAt(now, nowLogical);
+    const other = drawing[part === "from" ? "to" : "from"];
+    if (!point || (point.time === other.time && point.price === other.price)) return null;
+    return { ...drawing, [part]: point };
+  }
+
   pointAt(pixel: Pixel, logical: number): Point | null {
     const price = this.param?.series.coordinateToPrice(pixel.y) ?? null;
     if (price === null || this.times.length === 0) return null;
-    return { time: toTime(this.times, Math.round(logical), this.seconds), price: Number(price.toFixed(5)) };
+    return { time: toTime(this.times, Math.round(logical), this.seconds), price: round(price) };
   }
 
   /** The index of the nearest line within reach, or -1. */
@@ -130,11 +184,13 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
 
   private paint(context: CanvasRenderingContext2D, width: number) {
     this.drawings.forEach((drawing, index) => {
-      const color = index === this.marked ? ERASE : INK;
-      if (drawing.type === "trend") return this.segment(context, drawing.from, drawing.to, color);
+      const color = index === this.marked ? ERASE : index === this.selected ? GOLD : INK;
+      const size = index === this.selected ? 6 : 3.5;
+      if (drawing.type === "trend") return this.segment(context, drawing.from, drawing.to, color, [], size);
       const y = this.y(drawing.price);
       if (y === null) return;
       stroke(context, { x: 0, y }, { x: width, y }, color, []);
+      if (index === this.selected) dot(context, { x: width / 2, y }, color, size);
     });
     if (!this.start) return;
     if (this.end) this.segment(context, this.start, this.end, INK, [6, 4]);
@@ -144,13 +200,13 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     }
   }
 
-  private segment(context: CanvasRenderingContext2D, from: Point, to: Point, color: string, dash: number[] = []) {
+  private segment(context: CanvasRenderingContext2D, from: Point, to: Point, color: string, dash: number[] = [], size = 3.5) {
     const a = this.pixel(from);
     const b = this.pixel(to);
     if (!a || !b) return;
     stroke(context, a, b, color, dash);
-    dot(context, a, color);
-    dot(context, b, color);
+    dot(context, a, color, size);
+    dot(context, b, color, size);
   }
 }
 
@@ -165,9 +221,13 @@ function stroke(context: CanvasRenderingContext2D, from: Pixel, to: Pixel, color
   context.setLineDash([]);
 }
 
-function dot(context: CanvasRenderingContext2D, { x, y }: Pixel, color: string) {
+function dot(context: CanvasRenderingContext2D, { x, y }: Pixel, color: string, size = 3.5) {
   context.beginPath();
   context.fillStyle = color;
-  context.arc(x, y, 3.5, 0, Math.PI * 2);
+  context.arc(x, y, size, 0, Math.PI * 2);
   context.fill();
+}
+
+function round(price: number): number {
+  return Number(price.toFixed(5));
 }

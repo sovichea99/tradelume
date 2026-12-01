@@ -18,6 +18,7 @@ import {
 import { useEffect, useRef } from "react";
 
 import { DrawingLayer } from "@/components/chart/drawing-layer";
+import { useLineEditing } from "@/components/chart/use-line-editing";
 import type { Candle, PriceUpdate } from "@/lib/api";
 import { mergeMinute, toBar, type Bar } from "@/lib/price/bars";
 import type { Drawing, Point, Tool } from "@/lib/price/drawings";
@@ -42,6 +43,9 @@ type Props = {
   tool: Tool | null;
   onDraw: (drawing: Drawing) => void;
   onErase: (drawing: Drawing) => void;
+  selected: Drawing | null;
+  onSelect: (drawing: Drawing | null) => void;
+  onChange: (before: Drawing, after: Drawing) => void;
   className?: string;
 };
 
@@ -51,7 +55,7 @@ const PALE = "rgba(195, 207, 199, 0.45)";
 type PlotSeries = ISeriesApi<"Line"> | ISeriesApi<"Histogram">;
 
 /** Rising candles are solid, falling candles are hollow, so color is never the only signal. */
-export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, className }: Props) {
+export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, selected, onSelect, onChange, className }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -125,7 +129,12 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
     layer.current?.setTimes(bars.current.map(({ time }) => time), seconds);
   }, [candles, seconds]);
 
-  useEffect(() => layer.current?.setDrawings(drawings), [drawings]);
+  useEffect(() => {
+    layer.current?.setDrawings(drawings);
+    layer.current?.select(selected ? drawings.indexOf(selected) : -1);
+  }, [drawings, selected]);
+
+  useLineEditing({ container, chart, layer, drawings, enabled: tool === null, onSelect, onChange });
 
   useEffect(() => {
     const target = chart.current;
@@ -250,7 +259,7 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
 
   return (
     <div className={cn("relative isolate", className)}>
-      <div ref={container} className={cn("size-full", tool && "[&_canvas]:cursor-crosshair!")} />
+      <div ref={container} className={cn("size-full data-grip:[&_canvas]:cursor-grab!", tool && "[&_canvas]:cursor-crosshair!")} />
       <ul ref={legend} aria-label="Indicators on the chart" className="pointer-events-none absolute top-1 left-1 z-10 flex max-w-[70%] flex-wrap gap-x-4 gap-y-0.5 text-xs empty:hidden">
         {plotsOf(indicators, []).map(({ key, label, color, shape }) => (
           <li key={key} className="flex items-center gap-1.5 rounded bg-background/60 px-1">

@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
@@ -60,10 +60,15 @@ export function ChartPage() {
   const [drawings, setDrawings] = useStored(drawingsKey(me.data?.id ?? "", SYMBOL), parseDrawings);
   const [tool, setTool] = useState<Tool | null>(null);
 
+  const [chosen, setSelected] = useState<Drawing | null>(null);
+  const selected = chosen && drawings.includes(chosen) ? chosen : null;
+
   const draw = useCallback(
     (drawing: Drawing) => {
       setDrawings((current) => [...current, drawing].slice(0, MAX_DRAWINGS));
       setTool(null);
+      // So that it can be adjusted right away.
+      setSelected(drawing);
     },
     [setDrawings],
   );
@@ -76,17 +81,38 @@ export function ChartPage() {
     [drawings, setDrawings],
   );
 
+  const change = useCallback(
+    (before: Drawing, after: Drawing) => {
+      setDrawings((current) => current.map((item) => (item === before ? after : item)));
+      setSelected(after);
+    },
+    [setDrawings],
+  );
+
   useEffect(() => {
-    if (!tool && !expanded) return;
+    if (!selected) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [role=menu]")) return;
+      event.preventDefault();
+      erase(selected);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [selected, erase]);
+
+  useEffect(() => {
+    if (!tool && !expanded && !selected) return;
     const onKey = (event: KeyboardEvent) => {
       // An open menu closes first.
       if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("[data-slot=dropdown-menu-content]")) return;
       if (tool) setTool(null);
+      else if (selected) setSelected(null);
       else setExpanded(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [tool, expanded]);
+  }, [tool, expanded, selected]);
 
   const panes = indicators.filter((id) => id === "rsi" || id === "macd").length;
   const height = expanded ? "min-h-0 flex-1" : HEIGHTS[panes];
@@ -134,7 +160,10 @@ export function ChartPage() {
               indicators={indicators}
               onIndicators={setIndicators}
               tool={tool}
-              onTool={setTool}
+              onTool={(next) => {
+              setTool(next);
+              setSelected(null);
+            }}
               lines={drawings.length}
               onClear={() => {
                 setDrawings(() => []);
@@ -157,6 +186,9 @@ export function ChartPage() {
                 tool={tool}
                 onDraw={draw}
                 onErase={erase}
+                selected={selected}
+                onSelect={setSelected}
+                onChange={change}
                 className="size-full"
               />
             ) : (
@@ -164,9 +196,20 @@ export function ChartPage() {
                 <LoadState error={candles.error ?? me.error} retry={() => void Promise.all([candles.refetch(), me.refetch()])} />
               </div>
             )}
-            <p role="status" className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center px-4">
-              {tool && shown && <span className="rounded-lg bg-popover px-3 py-1.5 text-sm ring-1 ring-foreground/10">{HINTS[tool]}</span>}
-            </p>
+            {/* On the chart, so that the chart never moves below the pointer. */}
+            <div role="status" className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center px-4">
+              {shown && (tool || selected) && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-popover px-3 py-1.5 text-sm ring-1 ring-foreground/10">
+                  {tool ? HINTS[tool] : "Drag the line or its ends to change it."}
+                  {!tool && selected && (
+                    <Button variant="destructive" className="pointer-events-auto" title="Delete the line (Delete key)" onClick={() => erase(selected)}>
+                      <X aria-hidden />
+                      Delete line
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">
             {me.data && `Bid prices. Times in ${me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. `}

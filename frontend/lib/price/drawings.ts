@@ -45,12 +45,13 @@ export function toIndex(times: number[], time: number, seconds: number): number 
   return low + (time - times[low]) / (times[high] - times[low]);
 }
 
-/** The moment at the whole index, also outside of the candles. */
+/** The moment at the index, also between and outside of the candles. The opposite of toIndex. */
 export function toTime(times: number[], index: number, seconds: number): number {
   const end = times.length - 1;
   if (index < 0) return times[0] + index * seconds;
   if (index > end) return times[end] + (index - end) * seconds;
-  return times[index];
+  const whole = Math.min(Math.floor(index), end - 1);
+  return whole < 0 ? times[0] : times[whole] + (index - whole) * (times[whole + 1] - times[whole]);
 }
 
 export type Pixel = { x: number; y: number };
