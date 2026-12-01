@@ -1,42 +1,71 @@
 import { Check, Minus } from "lucide-react";
 
-import type { Analysis, Setup } from "@/lib/price/ict";
+import { STATE_NAMES, type Analysis, type State } from "@/lib/price/ict";
 import { formatDateTime } from "@/lib/time";
+import { cn } from "@/lib/utils";
 
-const STATE: Record<Setup["state"], string> = {
-  waiting: "The price has not returned to the gap yet.",
-  returned: "The price has returned to the gap.",
-  failed: "Failed: the price went beyond the sweep.",
+const STATE: Record<State, string> = {
+  waiting: "Waiting: the price has not reached the entry.",
+  entered: "The price has reached the entry.",
+  target: "Over: the target was reached.",
+  stopped: "Over: the stop was reached.",
+  missed: "Over: the target came before the entry.",
+  expired: "Over: no entry within 24 candles.",
 };
 
-/** What the newest setup consists of, to be checked by hand. */
+/** The newest setup with its levels, to be checked by hand. */
 export function IctStatus({ analysis, timezone, intraday }: { analysis: Analysis; timezone: string; intraday: boolean }) {
   const newest = analysis.setups.at(-1);
   // An older one says nothing about now.
   const setup = newest && analysis.until - newest.at <= 86_400 ? newest : undefined;
+  const count = (state: State) => analysis.setups.filter((known) => known.state === state).length;
   return (
     <section aria-label="ICT setup" className="flex flex-col gap-2 rounded-xl border p-3 text-sm">
       {!intraday ? (
         <p>ICT setups need a timeframe of 1h or less.</p>
       ) : !setup ? (
-        <p>No ICT setup in the last 24 hours.</p>
+        <p>No ICT setup in the last 24 hours, so there is no entry.</p>
       ) : (
         <>
-          <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="font-semibold">Newest: {setup.bull ? "bullish" : "bearish"} setup</span>
-            <span className="text-muted-foreground">{formatDateTime(new Date(setup.at * 1000).toISOString(), timezone)}</span>
-          </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <p className="flex flex-wrap items-baseline gap-x-3">
+              <span className="text-base font-semibold">{setup.bull ? "Buy" : "Sell"} by the ICT rules</span>
+              <span className="text-muted-foreground">{formatDateTime(new Date(setup.at * 1000).toISOString(), timezone)}</span>
+            </p>
+            <p className={cn("font-medium", setup.endedAt === null ? "text-gold" : "text-muted-foreground")}>{STATE[setup.state]}</p>
+          </div>
+          <dl className={cn("flex flex-wrap gap-x-8 gap-y-1", setup.endedAt !== null && "opacity-60")}>
+            <Price label="Entry" value={setup.entry} />
+            <Price label="Stop" value={setup.stop} />
+            <Price label="Target, 2R" value={setup.target} />
+            <Price label="Risk" value={Math.abs(setup.entry - setup.stop)} />
+          </dl>
           <ul className="flex flex-wrap gap-x-5 gap-y-1">
-            <Item met text={`Sweep of ${setup.sweep.level.name} to ${setup.extreme.toFixed(2)}`} />
-            <Item met text={`MSS beyond ${setup.shift.price.toFixed(2)}`} />
-            <Item met text={`FVG ${setup.gap.bottom.toFixed(2)} – ${setup.gap.top.toFixed(2)}`} />
+            <Item met text={`Sweep of ${setup.sweep.level.name}`} />
+            <Item met text="MSS" />
+            <Item met text="FVG" />
             <Item met={setup.session !== null && setup.session !== "Asia"} text={setup.session ? `${setup.session} session` : "Outside of the sessions"} />
           </ul>
-          <p className={setup.state === "failed" ? "font-medium text-destructive" : undefined}>{STATE[setup.state]}</p>
         </>
       )}
-      <p className="text-xs text-muted-foreground">Patterns on closed bid candles. Not tested for profit and not advice: check the trend, the news and the spread yourself.</p>
+      <p className="text-xs text-muted-foreground">
+        {analysis.setups.length > 0 &&
+          `On these candles: ${(["target", "stopped", "entered", "waiting", "missed", "expired"] as const)
+            .filter((state) => count(state) > 0)
+            .map((state) => `${count(state)} ${STATE_NAMES[state].toLowerCase()}`)
+            .join(", ")}. Too few to mean anything. `}
+        Fixed rules on bid prices without spread, not tested for profit and not advice. Check the trend, the news and your broker&apos;s price yourself.
+      </p>
     </section>
+  );
+}
+
+function Price({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-baseline gap-2">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-mono text-base font-medium tabular-nums">{value.toFixed(2)}</dd>
+    </div>
   );
 }
 

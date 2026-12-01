@@ -7,7 +7,7 @@ export const ICT = [
   { id: "levels", name: "Levels and sweeps", text: "Previous day and Asian high and low" },
   { id: "fvg", name: "Fair value gaps", text: "Open ones, the newest 8" },
   { id: "mss", name: "Market structure shift", text: "Close beyond the last swing" },
-  { id: "setup", name: "ICT setup", text: "Sweep, then shift, then gap" },
+  { id: "setup", name: "ICT entry", text: "Entry, stop and target of a setup" },
 ] as const;
 
 export type IctId = (typeof ICT)[number]["id"];
@@ -21,6 +21,8 @@ export type Level = { name: "PDH" | "PDL" | "Asia H" | "Asia L"; high: boolean; 
 export type Sweep = { level: Level; bull: boolean; /** The furthest price beyond the level. */ extreme: number; at: number; index: number; start: number };
 export type Gap = { bull: boolean; top: number; bottom: number; /** The candle in the middle. */ from: number; at: number; index: number; filledAt: number | null };
 export type Shift = { bull: boolean; price: number; from: number; at: number; index: number };
+/** Not at the entry yet; in between; or how it ended. Missed: the target came first. Expired: no entry in time. */
+export type State = "waiting" | "entered" | "target" | "stopped" | "missed" | "expired";
 export type Setup = {
   bull: boolean;
   sweep: Sweep;
@@ -31,9 +33,16 @@ export type Setup = {
   /** When all three were there. */
   at: number;
   session: Session["name"] | null;
-  /** Waiting for the price to return to the gap, returned, or the price went beyond the sweep. */
-  state: "waiting" | "returned" | "failed";
+  /** By fixed rules: the near edge of the gap, a little beyond the sweep, and twice the risk. Without spread. */
+  entry: number;
+  stop: number;
+  target: number;
+  state: State;
+  /** When it was decided, or null as long as it is open. */
+  endedAt: number | null;
 };
+export const STATE_NAMES: Record<State, string> = { waiting: "Waiting", entered: "Entered", target: "Target", stopped: "Stopped", missed: "Missed", expired: "Expired" };
+
 export type Analysis = { sessions: Session[]; levels: Level[]; sweeps: Sweep[]; gaps: Gap[]; shifts: Shift[]; setups: Setup[]; /** The start of the newest closed candle. */ until: number };
 
 export const NOTHING: Analysis = { sessions: [], levels: [], sweeps: [], gaps: [], shifts: [], setups: [], until: 0 };
@@ -44,6 +53,9 @@ const CLOSE_BACK_WITHIN = 3;
 const SWING = 2;
 const SHIFT_WITHIN = 24;
 const MIN_GAP = 0.25;
+const STOP_ROOM = 0.1;
+const REWARD = 2;
+const ENTER_WITHIN = 24;
 
 // ---- New York time ----
 
@@ -214,9 +226,30 @@ export function shiftsOf(bars: Bar[]): Shift[] {
 
 // ---- Together ----
 
+/** Where one candle touches both the stop and the target, the stop counts: the candle does not tell which came first. */
+function follow(bars: Bar[], index: number, bull: boolean, entry: number, stop: number, target: number): { state: State; endedAt: number | null } {
+  let entered = false;
+  for (let at = index + 1; at < bars.length; at++) {
+    const { time, low, high } = bars[at];
+    const enters = bull ? low <= entry : high >= entry;
+    const wins = bull ? high >= target : low <= target;
+    if (!entered && !enters) {
+      if (wins) return { state: "missed", endedAt: time };
+      if (at - index >= ENTER_WITHIN) return { state: "expired", endedAt: time };
+      continue;
+    }
+    if (bull ? low <= stop : high >= stop) return { state: "stopped", endedAt: time };
+    // In the candle of the entry, the target may have been touched before it.
+    if (entered && wins) return { state: "target", endedAt: time };
+    entered = true;
+  }
+  return { state: entered ? "entered" : "waiting", endedAt: null };
+}
+
 /** A sweep, then a shift the same way, with a gap that the move left. */
 function setupsOf(bars: Bar[], sweeps: Sweep[], shifts: Shift[], gaps: Gap[]): Setup[] {
   const setups: Setup[] = [];
+  const average = ranges(bars);
   for (const shift of shifts) {
     const sweep = sweeps.findLast(({ bull, index, start }) => bull === shift.bull && index <= shift.index && shift.index - start <= SHIFT_WITHIN);
     if (!sweep) continue;
@@ -227,16 +260,12 @@ function setupsOf(bars: Bar[], sweeps: Sweep[], shifts: Shift[], gaps: Gap[]): S
     const gap = gaps.find(({ bull, index }) => bull === shift.bull && index - 1 >= sweep.start && index <= shift.index + 1);
     if (!gap || setups.some((known) => known.sweep === sweep)) continue;
     const index = Math.max(shift.index, gap.index);
+    const room = STOP_ROOM * (average[index] ?? 0);
+    const entry = shift.bull ? gap.top : gap.bottom;
+    const stop = shift.bull ? extreme - room : extreme + room;
+    const target = entry + REWARD * (entry - stop);
     const end = bars[index];
-    let state: Setup["state"] = "waiting";
-    for (const { low, high } of bars.slice(index + 1)) {
-      if (shift.bull ? low < extreme : high > extreme) {
-        state = "failed";
-        break;
-      }
-      if (shift.bull ? low <= gap.top : high >= gap.bottom) state = "returned";
-    }
-    setups.push({ bull: shift.bull, sweep, extreme, shift, gap, at: end.time, session: sessionAt(end.time), state });
+    setups.push({ bull: shift.bull, sweep, extreme, shift, gap, at: end.time, session: sessionAt(end.time), entry, stop, target, ...follow(bars, index, shift.bull, entry, stop, target) });
   }
   return setups;
 }

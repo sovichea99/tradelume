@@ -1,7 +1,7 @@
 import type { IPrimitivePaneView, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time } from "lightweight-charts";
 
 import { toIndex } from "@/lib/price/drawings";
-import { NOTHING, type Analysis, type IctId } from "@/lib/price/ict";
+import { NOTHING, STATE_NAMES, type Analysis, type IctId } from "@/lib/price/ict";
 
 const BULL = "#5fd6a4";
 const BEAR = "#ff9c94";
@@ -108,16 +108,21 @@ export class IctLayer implements ISeriesPrimitive<Time> {
       }
     }
     if (this.shown.includes("setup")) {
-      for (const { bull, gap, sweep, extreme, state } of setups.slice(-SETUPS)) {
+      const newest = setups.at(-1);
+      for (const setup of setups.slice(-SETUPS)) {
+        const { bull, gap, entry, stop, target, state, endedAt, at } = setup;
         const left = this.x(gap.from);
-        const right = this.x(gap.at + 12 * this.seconds);
-        context.globalAlpha = state === "failed" ? 0.55 : 1;
+        const until = this.x((endedAt ?? at + 12 * this.seconds) + this.seconds);
+        const right = endedAt === null ? Math.max(until, width) : until;
+        context.globalAlpha = setup === newest && endedAt === null ? 1 : 0.5;
         this.box(context, gap.from, right, gap.top, gap.bottom, GOLD, 0.2);
-        context.strokeStyle = GOLD;
-        context.lineWidth = 1.5;
-        context.strokeRect(left, this.y(gap.top), right - left, this.y(gap.bottom) - this.y(gap.top));
-        line(context, this.x(sweep.at), this.y(extreme), right, this.y(extreme), GOLD, [2, 3]);
-        text(context, `${bull ? "Bullish" : "Bearish"} setup${state === "failed" ? ", failed" : ""}`, left, bull ? this.y(gap.bottom) + 14 : this.y(gap.top) - 6, GOLD);
+        line(context, left, this.y(entry), right, this.y(entry), GOLD, []);
+        line(context, left, this.y(stop), right, this.y(stop), BEAR, [6, 3]);
+        line(context, left, this.y(target), right, this.y(target), BULL, [6, 3]);
+        const name = `${bull ? "Buy" : "Sell"}${state === "waiting" || state === "entered" ? "" : `, ${STATE_NAMES[state].toLowerCase()}`}`;
+        text(context, `${name} ${entry.toFixed(2)}`, left + 4, this.y(entry) + (bull ? -5 : 13), GOLD);
+        text(context, `Stop ${stop.toFixed(2)}`, left + 4, this.y(stop) + (bull ? 13 : -5), BEAR);
+        text(context, `Target ${target.toFixed(2)}`, left + 4, this.y(target) + (bull ? -5 : 13), BULL);
         context.globalAlpha = 1;
       }
     }

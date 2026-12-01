@@ -37,7 +37,7 @@ Help traders record trades, see daily profit or loss, control risk and watch the
 
 ## Out of scope
 - Real orders, real money, or connecting to a broker
-- Trading signals or financial advice. The chart may mark patterns (indicators, ICT) without advice to buy or sell
+- Trading signals or financial advice. The chart may mark patterns and, for the owner, the entry, stop and target that follow fixed ICT rules, marked as untested. Offering that to other users needs legal advice first
 - Native mobile apps
 - For the MVP: partial closes, pending orders, currencies other than USD and US cents
 
