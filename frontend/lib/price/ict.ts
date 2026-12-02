@@ -45,9 +45,12 @@ export type Setup = {
 };
 export const STATE_NAMES: Record<State, string> = { waiting: "Waiting", entered: "Entered", target: "Target", stopped: "Stopped", missed: "Missed", expired: "Expired" };
 
-export type Analysis = { sessions: Session[]; levels: Level[]; sweeps: Sweep[]; gaps: Gap[]; shifts: Shift[]; setups: Setup[]; /** The end of the newest closed candle. */ until: number; /** The direction on 4h now, true for up. */ trend: boolean | null };
+/** After a sweep: a setup forms if a candle closes beyond `price`, as long as the sweep's extreme holds until `until`. */
+export type Watch = { bull: boolean; sweep: Sweep; price: number; extreme: number; until: number };
 
-export const NOTHING: Analysis = { sessions: [], levels: [], sweeps: [], gaps: [], shifts: [], setups: [], until: 0, trend: null };
+export type Analysis = { sessions: Session[]; levels: Level[]; sweeps: Sweep[]; gaps: Gap[]; shifts: Shift[]; setups: Setup[]; /** The end of the newest closed candle. */ until: number; /** A sweep that may still become a setup. */ watch: Watch | null; /** The direction on 4h now, true for up. */ trend: boolean | null };
+
+export const NOTHING: Analysis = { sessions: [], levels: [], sweeps: [], gaps: [], shifts: [], setups: [], until: 0, trend: null, watch: null };
 
 const HOUR = 3_600;
 const QUARTER = 900;
@@ -250,6 +253,29 @@ export function shiftsOf(bars: Bar[]): Shift[] {
 
 // ---- Together ----
 
+/** The newest sweep that has no setup yet and may still get one. Only a hint: the setup needs the close. */
+function watchOf(bars: Bar[], seconds: number, sweeps: Sweep[], setups: Setup[]): Watch | null {
+  const last = bars.length - 1;
+  for (let at = sweeps.length - 1; at >= 0; at--) {
+    const sweep = sweeps[at];
+    if (last - sweep.start > SHIFT_WITHIN) return null;
+    if (setups.some((setup) => setup.sweep === sweep)) return null;
+    const move = bars.slice(sweep.start);
+    const extreme = sweep.bull ? Math.min(...move.map(({ low }) => low)) : Math.max(...move.map(({ high }) => high));
+    // The swing it has to break: the nearest one against the move, known two candles after it.
+    let price: number | null = null;
+    for (let index = last - SWING; index >= SWING && price === null; index--) {
+      const around = [bars[index - 2], bars[index - 1], bars[index + 1], bars[index + 2]];
+      if (sweep.bull ? around.every((bar) => bar.high < bars[index].high) : around.every((bar) => bar.low > bars[index].low)) {
+        price = sweep.bull ? bars[index].high : bars[index].low;
+      }
+    }
+    if (price === null || (sweep.bull ? bars[last].close > price : bars[last].close < price)) continue;
+    return { bull: sweep.bull, sweep, price, extreme, until: bars[sweep.start].time + (SHIFT_WITHIN + 1) * seconds };
+  }
+  return null;
+}
+
 /** Only open setups: one that is over is no entry, and showing it was mistaken for one. */
 export function currentSetups({ setups }: Analysis): Setup[] {
   return setups.filter(({ endedAt }) => endedAt === null);
@@ -337,5 +363,6 @@ export function analyze(bars: Bar[], seconds: number, quarters: Bar[], fourHours
   const gaps = gapsOf(closed);
   const shifts = shiftsOf(closed);
   const trends = shiftsOf(fourHours.filter(({ time }) => time + FOUR_HOURS <= now));
-  return { sessions: intraday ? sessionsOf(bars, seconds) : [], levels, sweeps, gaps, shifts, setups: setupsOf(closed, seconds, trends, sweeps, shifts, gaps), until: (closed.at(-1)?.time ?? -seconds) + seconds, trend: trendAt(trends, now) };
+  const setups = setupsOf(closed, seconds, trends, sweeps, shifts, gaps);
+  return { sessions: intraday ? sessionsOf(bars, seconds) : [], levels, sweeps, gaps, shifts, setups, watch: currentSetups({ setups } as Analysis).length > 0 ? null : watchOf(closed, seconds, sweeps, setups), until: (closed.at(-1)?.time ?? -seconds) + seconds, trend: trendAt(trends, now) };
 }

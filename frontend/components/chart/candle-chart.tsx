@@ -3,6 +3,7 @@
 import {
   CandlestickSeries,
   createChart,
+  CrosshairMode,
   HistogramSeries,
   LineSeries,
   LineStyle,
@@ -83,7 +84,8 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
       grid: { vertLines: { color: LINE }, horzLines: { color: LINE } },
       rightPriceScale: { borderColor: LINE },
       timeScale: { borderColor: LINE, timeVisible: true, secondsVisible: false, rightOffset: 4, minBarSpacing: 2 },
-      crosshair: { vertLine: { labelBackgroundColor: "#17503a" }, horzLine: { labelBackgroundColor: "#17503a" } },
+      // Normal: the lines follow the pointer instead of jumping to the close of the candle.
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { labelBackgroundColor: "#17503a" }, horzLine: { labelBackgroundColor: "#17503a" } },
     });
     chart.current = created;
     series.current = created.addSeries(CandlestickSeries, {

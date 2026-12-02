@@ -27,7 +27,16 @@ export function IctStatus({ analysis, timezone, intraday, onClose, className }: 
       {!intraday ? (
         <p>ICT setups need a timeframe of 1h or less.</p>
       ) : !setup ? (
-        <p className="font-medium">No ICT entry now.{analysis.trend !== null && <span className="font-normal text-muted-foreground"> 4h direction {analysis.trend ? "up" : "down"}.</span>}</p>
+        <>
+          <p className="font-medium">No ICT entry now.{analysis.trend !== null && <span className="font-normal text-muted-foreground"> 4h direction {analysis.trend ? "up" : "down"}.</span>}</p>
+          {analysis.watch && (
+            <p className="text-gold">
+              Watching: {analysis.watch.bull ? "bullish" : "bearish"} sweep of {analysis.watch.sweep.level.name}. A {analysis.watch.bull ? "buy" : "sell"} setup may form if a
+              candle closes {analysis.watch.bull ? "above" : "below"} {analysis.watch.price.toFixed(2)}, while {analysis.watch.extreme.toFixed(2)} holds, until{" "}
+              {formatDateTime(new Date(analysis.watch.until * 1000).toISOString(), timezone).split(", ").at(-1)}. Not an entry yet.
+            </p>
+          )}
+        </>
       ) : (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
