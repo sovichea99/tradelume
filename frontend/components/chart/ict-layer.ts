@@ -163,7 +163,7 @@ function text(context: CanvasRenderingContext2D, value: string, x: number, y: nu
   context.font = "600 11px sans-serif";
   context.textAlign = align;
   // Readable on candles, too.
-  context.strokeStyle = "rgba(8, 28, 20, 0.85)";
+  context.strokeStyle = "rgba(4, 18, 12, 0.9)";
   context.lineWidth = 3;
   context.lineJoin = "round";
   context.strokeText(value, x, y);

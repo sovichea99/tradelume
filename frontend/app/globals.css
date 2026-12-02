@@ -52,31 +52,31 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* One theme: dark green. The gradient itself is in components/backdrop.tsx. */
+/* One theme: deep, dark green. The gradient itself is in components/backdrop.tsx. */
 :root {
   color-scheme: dark;
-  --background: oklch(0.16 0.035 162);
+  --background: oklch(0.12 0.03 163);
   --foreground: oklch(0.96 0.012 150);
-  --card: oklch(0.23 0.045 162);
+  --card: oklch(0.175 0.035 162);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.23 0.045 162);
+  --popover: oklch(0.19 0.038 162);
   --popover-foreground: var(--foreground);
   --primary: oklch(0.84 0.125 87);
-  --primary-foreground: oklch(0.2 0.04 162);
-  --secondary: oklch(0.3 0.05 162);
+  --primary-foreground: oklch(0.17 0.035 162);
+  --secondary: oklch(0.24 0.045 162);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.28 0.045 162);
+  --muted: oklch(0.22 0.04 162);
   --muted-foreground: oklch(0.83 0.03 155);
-  --accent: oklch(0.34 0.06 160);
+  --accent: oklch(0.28 0.055 160);
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.81 0.11 24);
-  --border: oklch(0.9 0.06 155 / 14%);
+  --border: oklch(0.9 0.06 155 / 12%);
   --input: oklch(0.9 0.06 155 / 22%);
   --ring: oklch(0.78 0.12 86);
   --mint: oklch(0.74 0.16 160);
   --gold: oklch(0.82 0.13 86);
   --molten: oklch(0.8 0.17 60);
-  --glow: oklch(0.5 0.12 157);
+  --glow: oklch(0.42 0.11 157);
   --radius: 0.75rem;
   --chart-1: var(--gold);
   --chart-2: var(--molten);
@@ -180,8 +180,8 @@
 @utility panel {
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) * 1.8);
-  background: linear-gradient(160deg, oklch(1 0 0 / 7%), oklch(1 0 0 / 2%));
+  background: linear-gradient(160deg, oklch(0.9 0.06 155 / 6%), oklch(0.9 0.06 155 / 1.5%));
   box-shadow:
     inset 0 1px 0 oklch(1 0 0 / 7%),
-    0 24px 48px -24px oklch(0.08 0.03 162 / 70%);
+    0 24px 48px -24px oklch(0.04 0.02 162 / 80%);
 }

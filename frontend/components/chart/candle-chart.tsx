@@ -85,7 +85,7 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
       rightPriceScale: { borderColor: LINE },
       timeScale: { borderColor: LINE, timeVisible: true, secondsVisible: false, rightOffset: 4, minBarSpacing: 2 },
       // Normal: the lines follow the pointer instead of jumping to the close of the candle.
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { labelBackgroundColor: "#17503a" }, horzLine: { labelBackgroundColor: "#17503a" } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { labelBackgroundColor: "#14402f" }, horzLine: { labelBackgroundColor: "#14402f" } },
     });
     chart.current = created;
     series.current = created.addSeries(CandlestickSeries, {

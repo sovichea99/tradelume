@@ -33,7 +33,7 @@ export default function EquityChart({ curve, timezone }: { curve: EquityCurve; t
       rightPriceScale: { borderVisible: false },
       timeScale: { borderColor: line, fixLeftEdge: true, fixRightEdge: true, tickMarkFormatter: label },
       localization: { timeFormatter: label },
-      crosshair: { vertLine: { labelBackgroundColor: "#17503a" }, horzLine: { visible: false, labelVisible: false } },
+      crosshair: { vertLine: { labelBackgroundColor: "#14402f" }, horzLine: { visible: false, labelVisible: false } },
       // The page scrolls, not the chart.
       handleScroll: false,
       handleScale: false,
