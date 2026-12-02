@@ -53,7 +53,8 @@ One item per session. Tick it when tests pass.
 - [ ] D4 First deployment: Sealed Secrets, `CLIENT_IP_HEADER=CF-Connecting-IP`, registration opened only for the owner
 - [ ] D5 Jenkins server and pipeline: test, build, scan, smoke test, push
 - [ ] D6 Jenkins updates the GitOps repository
-- [ ] D7 Backups of the database and uploads, a tested restore, rollback drill, destroy and rebuild
+- [ ] D7 Nightly backups of the database and uploads to S3 (gitops `backup.yaml`), restore check (`jobs/restore-check.yaml`). Tick after the first backup is restored on the server
+- [ ] D7 Rollback drill, destroy and rebuild
 
 ## Chart
 - [x] Indicators, drawing tools, expanded chart
