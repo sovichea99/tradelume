@@ -35,7 +35,7 @@ export type Setup = {
   session: Session["name"] | null;
   /** The direction on 4h when the setup was complete, true for up. */
   trend: boolean | null;
-  /** By fixed rules: the near edge of the gap, a little beyond the sweep, and three times the risk. Without spread. */
+  /** By fixed rules: the near edge of the gap, a little beyond the sweep, and twice the risk. Without spread. */
   entry: number;
   stop: number;
   target: number;
@@ -62,8 +62,7 @@ const LEVEL_SWING = 10;
 const LEVEL_LASTS = 100;
 const MIN_GAP = 0.25;
 const STOP_ROOM = 0.1;
-// Three times the risk did best in the history test (2024 to 2026), more than two times or closing early.
-const REWARD = 3;
+const REWARD = 2;
 const ENTER_WITHIN = 24;
 const FOUR_HOURS = 4 * HOUR;
 
