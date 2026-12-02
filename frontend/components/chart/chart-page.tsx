@@ -19,6 +19,7 @@ import { currentSetups, NOTHING, parseIct, type Analysis } from "@/lib/price/ict
 import { parseIndicators } from "@/lib/price/indicators";
 import { retryPrices, usePrices, type PriceState } from "@/lib/price/socket";
 import { useMe } from "@/lib/queries";
+import { allowNotifications, beep, useSetupAlerts } from "@/lib/price/setup-alerts";
 import { useStored } from "@/lib/stored";
 import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -78,6 +79,8 @@ export function ChartPage() {
   const [analysis, setAnalysis] = useState<Analysis>(NOTHING);
   const [ictOpen, setIctOpen] = useStored("tradelume-ict-box", (stored) => stored !== false);
   const openEntries = currentSetups(analysis).length;
+  const [alerts, setAlerts] = useStored("tradelume-ict-alerts", (stored) => stored === true);
+  useSetupAlerts(analysis, alerts && ict.includes("setup"), timeframe);
   // The server has them in memory, so reading them again costs no request to the provider.
   const quarters = useQuery(ictCandles("15m", prices.epoch, ict.length > 0));
   const fourHours = useQuery(ictCandles("4h", prices.epoch, ict.includes("setup")));
@@ -199,6 +202,15 @@ export function ChartPage() {
                 setTool(null);
               }}
               ictBox={ict.includes("setup") ? { open: ictOpen, entries: openEntries } : null}
+              alerts={alerts}
+              onAlerts={(on) => {
+                setAlerts(() => on);
+                if (on) {
+                  // Also shows that the sound works.
+                  beep();
+                  void allowNotifications();
+                }
+              }}
               onIctBox={(open) => setIctOpen(() => open)}
               expanded={expanded}
               onExpanded={setExpanded}

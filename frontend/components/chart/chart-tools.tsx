@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartSpline, Crosshair, Eraser, Maximize, Minimize, Minus, RectangleHorizontal, Trash2, TrendingUp, Triangle, type LucideIcon } from "lucide-react";
+import { Bell, BellOff, ChartSpline, Crosshair, Eraser, Maximize, Minimize, Minus, RectangleHorizontal, Trash2, TrendingUp, Triangle, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -35,11 +35,13 @@ type Props = {
   /** Null while the ICT entry is not chosen. */
   ictBox: { open: boolean; entries: number } | null;
   onIctBox: (open: boolean) => void;
+  alerts: boolean;
+  onAlerts: (on: boolean) => void;
   expanded: boolean;
   onExpanded: (expanded: boolean) => void;
 };
 
-export function ChartTools({ indicators, onIndicators, ict, onIct, focus, onFocus, tool, onTool, lines, onClear, selected, onDelete, ictBox, onIctBox, expanded, onExpanded }: Props) {
+export function ChartTools({ indicators, onIndicators, ict, onIct, focus, onFocus, tool, onTool, lines, onClear, selected, onDelete, ictBox, onIctBox, alerts, onAlerts, expanded, onExpanded }: Props) {
   const toggle = (id: IndicatorId, on: boolean) =>
     onIndicators((current) => INDICATORS.map((item) => item.id).filter((item) => (item === id ? on : current.includes(item))));
   const toggleIct = (id: IctId, on: boolean) => onIct((current) => ICT.map((item) => item.id).filter((item) => (item === id ? on : current.includes(item))));
@@ -101,6 +103,19 @@ export function ChartTools({ indicators, onIndicators, ict, onIct, focus, onFocu
         )}
       </div>
 
+      {ictBox && (
+        <Button
+          variant={alerts ? "default" : "ghost"}
+          size="icon-lg"
+          className="max-sm:size-8"
+          title={alerts ? "Alerts on: a sound and a notification for each new ICT entry, while this page is open" : "Alert me about new ICT entries"}
+          aria-label={alerts ? "Turn off ICT entry alerts" : "Turn on ICT entry alerts"}
+          aria-pressed={alerts}
+          onClick={() => onAlerts(!alerts)}
+        >
+          {alerts ? <Bell aria-hidden /> : <BellOff aria-hidden />}
+        </Button>
+      )}
       {ictBox && (
         <Button
           variant={ictBox.open ? "default" : "ghost"}
