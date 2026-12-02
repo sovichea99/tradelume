@@ -1,4 +1,6 @@
-import { Check, Minus } from "lucide-react";
+import { Check, Minus, X } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 
 import { currentSetups, isSwing, STATE_NAMES, type Analysis, type State } from "@/lib/price/ict";
 import { formatDateTime } from "@/lib/time";
@@ -14,11 +16,14 @@ const STATE: Record<State, string> = {
 };
 
 /** The newest setup with its levels, to be checked by hand. */
-export function IctStatus({ analysis, timezone, intraday, className }: { analysis: Analysis; timezone: string; intraday: boolean; className?: string }) {
+export function IctStatus({ analysis, timezone, intraday, onClose, className }: { analysis: Analysis; timezone: string; intraday: boolean; onClose: () => void; className?: string }) {
   const setup = currentSetups(analysis).at(-1);
   const count = (state: State) => analysis.setups.filter((known) => known.state === state).length;
   return (
-    <section aria-label="ICT setup" className={cn("flex flex-col gap-2 rounded-xl border p-3 text-sm", className, "max-sm:group-has-data-chart-expanded/content:max-h-24 max-sm:group-has-data-chart-expanded/content:shrink-0 max-sm:group-has-data-chart-expanded/content:overflow-y-auto max-sm:group-has-data-chart-expanded/content:p-2 max-sm:group-has-data-chart-expanded/content:text-xs")}>
+    <section aria-label="ICT setup" className={cn("relative flex flex-col gap-2 rounded-xl border p-3 pr-10 text-sm", className, "max-sm:group-has-data-chart-expanded/content:max-h-24 max-sm:group-has-data-chart-expanded/content:shrink-0 max-sm:group-has-data-chart-expanded/content:overflow-y-auto max-sm:group-has-data-chart-expanded/content:p-2 max-sm:group-has-data-chart-expanded/content:text-xs")}>
+      <Button variant="ghost" size="icon-sm" aria-label="Hide the ICT entry" title="Hide" onClick={onClose} className="absolute top-1.5 right-1.5">
+        <X aria-hidden />
+      </Button>
       {!intraday ? (
         <p>ICT setups need a timeframe of 1h or less.</p>
       ) : !setup ? (

@@ -15,7 +15,7 @@ import { api, type PriceUpdate, type Timeframe } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import { TIMEFRAMES } from "@/lib/price/bars";
 import { drawingsKey, MAX_DRAWINGS, parseDrawings, type Drawing, type Tool } from "@/lib/price/drawings";
-import { NOTHING, parseIct, type Analysis } from "@/lib/price/ict";
+import { currentSetups, NOTHING, parseIct, type Analysis } from "@/lib/price/ict";
 import { parseIndicators } from "@/lib/price/indicators";
 import { retryPrices, usePrices, type PriceState } from "@/lib/price/socket";
 import { useMe } from "@/lib/queries";
@@ -74,6 +74,8 @@ export function ChartPage() {
   const [drawings, setDrawings] = useStored(drawingsKey(me.data?.id ?? "", SYMBOL), parseDrawings);
   const [ict, setIct] = useStored("tradelume-ict", parseIct);
   const [analysis, setAnalysis] = useState<Analysis>(NOTHING);
+  const [ictOpen, setIctOpen] = useStored("tradelume-ict-box", (stored) => stored !== false);
+  const openEntries = currentSetups(analysis).length;
   // The server has them in memory, so reading them again costs no request to the provider.
   const quarters = useQuery(ictCandles("15m", prices.epoch, ict.length > 0));
   const fourHours = useQuery(ictCandles("4h", prices.epoch, ict.includes("setup")));
@@ -230,8 +232,16 @@ export function ChartPage() {
                 {shown && !tool && selected && <span className="sr-only">Selected. Drag it or its points to change it. Delete removes it.</span>}
               </p>
             </div>
-            {ict.includes("setup") && shown && me.data && (
-              <IctStatus analysis={analysis} timezone={me.data.timezone} intraday={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds <= 3_600} className={cn(expanded && "xl:w-72 xl:shrink-0 xl:overflow-y-auto")} />
+            {ict.includes("setup") && shown && me.data && ictOpen && (
+              <IctStatus analysis={analysis} timezone={me.data.timezone} intraday={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds <= 3_600} onClose={() => setIctOpen(() => false)} className={cn(expanded && "xl:w-72 xl:shrink-0 xl:overflow-y-auto")} />
+            )}
+            {ict.includes("setup") && shown && me.data && !ictOpen && (
+              <Button variant="outline" size="lg" className="self-start" onClick={() => setIctOpen(() => true)}>
+                ICT entry
+                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", openEntries > 0 ? "bg-gold text-primary-foreground" : "text-muted-foreground")}>
+                  {openEntries > 0 ? `${openEntries} open` : "none"}
+                </span>
+              </Button>
             )}
           </div>
           <p className={cn("text-muted-foreground", expanded ? "text-[0.625rem] sm:text-xs" : "text-xs")}>
