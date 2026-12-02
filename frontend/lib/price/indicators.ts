@@ -1,3 +1,4 @@
+import { chartColors } from "@/lib/chart-colors";
 import type { Bar } from "@/lib/price/bars";
 
 // For display only. Null where there are not enough candles yet.
@@ -29,12 +30,9 @@ export type Plot = {
   values: Values;
 };
 
-const MINT = "#5fd6a4";
-const BLUE = "#86bdff";
-const ORANGE = "#ff9d5c";
-const VIOLET = "#cfb3ff";
 
 export function plotsOf(ids: IndicatorId[], bars: Bar[]): Plot[] {
+  const { bull: MINT, blue: BLUE, orange: ORANGE, violet: VIOLET } = chartColors();
   const closes = bars.map(({ close }) => close);
   return ids.flatMap((id): Plot[] => {
     switch (id) {
