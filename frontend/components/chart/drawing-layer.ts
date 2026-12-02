@@ -8,9 +8,11 @@ import type {
   Time,
 } from "lightweight-charts";
 
-import { chartColors } from "@/lib/chart-colors";
 import { cornersOf, distanceToSegment, isInside, moveCorner, toIndex, toTime, withCorners, type Drawing, type Pixel, type Point } from "@/lib/price/drawings";
 
+const INK = "#eef6f0";
+const ERASE = "#ff9c94";
+const GOLD = "#eac15a";
 const REACH = 10;
 
 /** The part of a drawing that the pointer holds: one of its corners, or all of it. */
@@ -55,16 +57,12 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
               coordinate: () => this.y(drawing.price) ?? -100,
               visible: () => this.y(drawing.price) !== null,
               text: () => this.param?.series.priceFormatter().format(drawing.price) ?? "",
-              textColor: () => chartColors().onInk,
-              backColor: () => chartColors().ink,
+              textColor: () => "#0c2a1e",
+              backColor: () => INK,
             },
           ]
         : [],
     );
-    this.param?.requestUpdate();
-  }
-
-  redraw() {
     this.param?.requestUpdate();
   }
 
@@ -192,8 +190,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
 
   private paint(context: CanvasRenderingContext2D, width: number) {
     this.drawings.forEach((drawing, index) => {
-      const { ink, bear, gold } = chartColors();
-      const color = index === this.marked ? bear : index === this.selected ? gold : ink;
+      const color = index === this.marked ? ERASE : index === this.selected ? GOLD : INK;
       const size = index === this.selected ? 6 : 3.5;
       if (drawing.type !== "horizontal") return this.shape(context, cornersOf(drawing), color, [], size);
       const y = this.y(drawing.price);
@@ -201,7 +198,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
       stroke(context, [{ x: 0, y }, { x: width, y }], color, []);
       if (index === this.selected) dot(context, { x: width / 2, y }, color, size);
     });
-    this.shape(context, this.draft, chartColors().ink, [6, 4], 3.5);
+    this.shape(context, this.draft, INK, [6, 4], 3.5);
   }
 
   /** A dot, a line, a triangle or a rectangle. */

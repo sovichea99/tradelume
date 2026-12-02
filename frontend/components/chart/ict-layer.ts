@@ -1,9 +1,12 @@
 import type { IPrimitivePaneView, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time } from "lightweight-charts";
 
-import { chartColors } from "@/lib/chart-colors";
 import { toIndex } from "@/lib/price/drawings";
 import { currentSetups, isSwing, NOTHING, type Analysis, type IctId } from "@/lib/price/ict";
 
+const BULL = "#5fd6a4";
+const BEAR = "#ff9c94";
+const GOLD = "#eac15a";
+const MUTED = "#b9c9be";
 const OPEN_GAPS = 8;
 const SHIFTS = 6;
 const SWEEPS = 4;
@@ -60,18 +63,13 @@ export class IctLayer implements ISeriesPrimitive<Time> {
     return this.param?.series.priceToCoordinate(price) ?? -100;
   }
 
-  redraw() {
-    this.param?.requestUpdate();
-  }
-
   private areas(context: CanvasRenderingContext2D, { width, height }: { width: number; height: number }) {
-    const { bull: BULL, bear: BEAR, muted: MUTED, session, silverBullet } = chartColors();
     if (this.shown.includes("sessions")) {
       for (const { name, from, to } of this.analysis.sessions) {
         const left = this.x(from);
         const right = this.x(to);
         if (right < 0 || left > width) continue;
-        context.fillStyle = name === "Silver Bullet" ? silverBullet : session;
+        context.fillStyle = name === "Silver Bullet" ? "rgba(234, 193, 90, 0.12)" : "rgba(200, 230, 210, 0.06)";
         context.fillRect(left, 0, right - left, height);
         if (right - left > 44) text(context, name, Math.max(left, 0) + 5, height - 8, MUTED);
       }
@@ -84,7 +82,6 @@ export class IctLayer implements ISeriesPrimitive<Time> {
   }
 
   private lines(context: CanvasRenderingContext2D, { width }: { width: number }) {
-    const { bull: BULL, bear: BEAR, gold: GOLD, muted: MUTED } = chartColors();
     const { levels, sweeps, gaps, shifts } = this.analysis;
     const setups = currentSetups(this.analysis);
     if (this.shown.includes("fvg")) {
@@ -166,7 +163,7 @@ function text(context: CanvasRenderingContext2D, value: string, x: number, y: nu
   context.font = "600 11px sans-serif";
   context.textAlign = align;
   // Readable on candles, too.
-  context.strokeStyle = chartColors().halo;
+  context.strokeStyle = "rgba(4, 18, 12, 0.9)";
   context.lineWidth = 3;
   context.lineJoin = "round";
   context.strokeText(value, x, y);

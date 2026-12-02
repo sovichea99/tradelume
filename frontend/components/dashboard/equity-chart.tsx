@@ -6,8 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { UNIT } from "@/lib/accounts/labels";
 import type { EquityCurve } from "@/lib/api";
 import { formatMoney, roundToCents } from "@/lib/format";
-import { chartColors } from "@/lib/chart-colors";
-import { useTheme } from "@/lib/theme";
 import { formatDateTime } from "@/lib/time";
 
 type Shown = { text: string; equity: string };
@@ -17,8 +15,6 @@ export default function EquityChart({ curve, timezone }: { curve: EquityCurve; t
   const container = useRef<HTMLDivElement>(null);
   const [pointed, setPointed] = useState<Shown | null>(null);
   const last = curve.points.at(-1);
-  // The chart is made again in the colors of another theme.
-  const theme = useTheme();
   const shown = pointed ?? (last ? { text: formatDateTime(last.time, timezone), equity: last.equity } : null);
 
   useEffect(() => {
@@ -28,24 +24,24 @@ export default function EquityChart({ curve, timezone }: { curve: EquityCurve; t
     const start = Math.floor(Date.parse(curve.points[0].time) / 1000) - 1;
     const short = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, day: "numeric", month: "short", year: "2-digit" });
     const label = (value: Time) => (Number(value) === start ? "Start" : short.format(new Date(Number(value) * 1000)));
-    const { line, muted, label: labelColor, gold, goldFill, goldClear, hollow } = chartColors();
+    const line = "rgba(200, 230, 210, 0.1)";
 
     const chart = createChart(container.current, {
       autoSize: true,
-      layout: { background: { color: "transparent" }, textColor: muted, attributionLogo: true, fontFamily: "inherit" },
+      layout: { background: { color: "transparent" }, textColor: "#b9c9be", attributionLogo: true, fontFamily: "inherit" },
       grid: { vertLines: { visible: false }, horzLines: { color: line } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderColor: line, fixLeftEdge: true, fixRightEdge: true, tickMarkFormatter: label },
       localization: { timeFormatter: label },
-      crosshair: { vertLine: { labelBackgroundColor: labelColor }, horzLine: { visible: false, labelVisible: false } },
+      crosshair: { vertLine: { labelBackgroundColor: "#14402f" }, horzLine: { visible: false, labelVisible: false } },
       // The page scrolls, not the chart.
       handleScroll: false,
       handleScale: false,
     });
     const series = chart.addSeries(AreaSeries, {
-      lineColor: gold,
-      topColor: goldFill,
-      bottomColor: goldClear,
+      lineColor: "#eac15a",
+      topColor: "rgba(234, 193, 90, 0.35)",
+      bottomColor: "rgba(234, 193, 90, 0)",
       lineWidth: 2,
       priceLineVisible: false,
     });
@@ -53,7 +49,7 @@ export default function EquityChart({ curve, timezone }: { curve: EquityCurve; t
       { time: start as UTCTimestamp, value: Number(curve.startBalance) },
       ...[...bySecond].map(([time, { equity }]) => ({ time: time as UTCTimestamp, value: Number(equity) })),
     ]);
-    series.createPriceLine({ price: Number(curve.startBalance), color: hollow, lineWidth: 1, lineStyle: 1, axisLabelVisible: false, title: "Start" });
+    series.createPriceLine({ price: Number(curve.startBalance), color: "#c3cfc7", lineWidth: 1, lineStyle: 1, axisLabelVisible: false, title: "Start" });
     chart.timeScale().fitContent();
     chart.subscribeCrosshairMove(({ time }) => {
       if (time === undefined) setPointed(null);
@@ -67,7 +63,7 @@ export default function EquityChart({ curve, timezone }: { curve: EquityCurve; t
       chart.remove();
       setPointed(null);
     };
-  }, [curve, timezone, theme]);
+  }, [curve, timezone]);
 
   return (
     <div className="flex flex-col gap-2">

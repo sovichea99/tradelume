@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { ChevronDown, LogOut } from "lucide-react";
 import Link from "next/link";
 
 import { SETTINGS } from "@/components/app/links";
@@ -10,27 +10,18 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSession } from "@/lib/auth/session";
 import { useLogout } from "@/lib/auth/use-logout";
-import { setThemeChoice, useThemeChoice, type ThemeChoice } from "@/lib/theme";
 import { describe } from "@/lib/form-error";
 
 const ITEM = "min-h-10 gap-3 px-3 text-sm";
-const THEMES = [
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "system", label: "Same as device", icon: Monitor },
-] as const;
 
 export function ProfileMenu() {
   const session = useSession();
   const logout = useLogout();
-  const theme = useThemeChoice();
   if (session.status !== "authenticated") return null;
   const { displayName, email } = session.user;
 
@@ -54,18 +45,6 @@ export function ProfileMenu() {
               {email}
             </span>
           </DropdownMenuLabel>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-3">Theme</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setThemeChoice(value as ThemeChoice)}>
-            {THEMES.map(({ value, label, icon: Icon }) => (
-              <DropdownMenuRadioItem key={value} value={value} className={ITEM} closeOnClick={false}>
-                <Icon aria-hidden />
-                {label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className={ITEM} render={<Link href={SETTINGS.href} />}>

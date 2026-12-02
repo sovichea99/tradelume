@@ -52,53 +52,8 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Light: off-white with a little green. Gold is darker here, so that it is readable as text and carries white text. */
+/* One theme: deep, dark green. The gradient itself is in components/backdrop.tsx. */
 :root {
-  color-scheme: light;
-  --background: oklch(0.975 0.01 155);
-  --foreground: oklch(0.22 0.035 162);
-  --card: oklch(0.995 0.004 155);
-  --card-foreground: var(--foreground);
-  --popover: oklch(0.995 0.004 155);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.58 0.12 78);
-  --primary-foreground: oklch(0.99 0.005 90);
-  --secondary: oklch(0.93 0.02 155);
-  --secondary-foreground: var(--foreground);
-  --muted: oklch(0.94 0.015 155);
-  --muted-foreground: oklch(0.45 0.03 160);
-  --accent: oklch(0.92 0.03 155);
-  --accent-foreground: var(--foreground);
-  --destructive: oklch(0.55 0.19 25);
-  --border: oklch(0.3 0.05 160 / 14%);
-  --input: oklch(0.3 0.05 160 / 22%);
-  --ring: oklch(0.6 0.12 78);
-  --mint: oklch(0.52 0.12 160);
-  --gold: oklch(0.58 0.12 78);
-  --molten: oklch(0.58 0.15 55);
-  --glow: oklch(0.85 0.08 157);
-  --panel-from: oklch(1 0 0 / 85%);
-  --panel-to: oklch(1 0 0 / 60%);
-  --panel-edge: oklch(1 0 0 / 90%);
-  --panel-shadow: oklch(0.35 0.05 160 / 18%);
-  --radius: 0.75rem;
-  --chart-1: var(--gold);
-  --chart-2: var(--molten);
-  --chart-3: var(--foreground);
-  --chart-4: var(--muted-foreground);
-  --chart-5: var(--border);
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent);
-  --sidebar-accent-foreground: var(--accent-foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
-}
-
-/* Dark: deep green. The gradients are in components/backdrop.tsx. */
-.dark {
   color-scheme: dark;
   --background: oklch(0.12 0.03 163);
   --foreground: oklch(0.96 0.012 150);
@@ -122,10 +77,6 @@
   --gold: oklch(0.82 0.13 86);
   --molten: oklch(0.8 0.17 60);
   --glow: oklch(0.42 0.11 157);
-  --panel-from: oklch(0.9 0.06 155 / 6%);
-  --panel-to: oklch(0.9 0.06 155 / 1.5%);
-  --panel-edge: oklch(1 0 0 / 7%);
-  --panel-shadow: oklch(0.04 0.02 162 / 80%);
   --radius: 0.75rem;
   --chart-1: var(--gold);
   --chart-2: var(--molten);
@@ -229,8 +180,8 @@
 @utility panel {
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) * 1.8);
-  background: linear-gradient(160deg, var(--panel-from), var(--panel-to));
+  background: linear-gradient(160deg, oklch(0.9 0.06 155 / 6%), oklch(0.9 0.06 155 / 1.5%));
   box-shadow:
-    inset 0 1px 0 var(--panel-edge),
-    0 24px 48px -24px var(--panel-shadow);
+    inset 0 1px 0 oklch(1 0 0 / 7%),
+    0 24px 48px -24px oklch(0.04 0.02 162 / 80%);
 }
