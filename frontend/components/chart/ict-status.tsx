@@ -67,6 +67,7 @@ export function IctStatus({ analysis, timezone, intraday, onClose, className }: 
           </ul>
         </>
       )}
+      {intraday && <History analysis={analysis} timezone={timezone} />}
       <p className="text-xs text-muted-foreground">
         {analysis.setups.length > 0 &&
           `On these candles: ${(["target", "stopped", "entered", "waiting", "missed", "expired", "cancelled"] as const)
@@ -95,5 +96,59 @@ function Item({ met, text }: { met: boolean; text: string }) {
       <span className="sr-only">{met ? "Yes: " : "No: "}</span>
       {text}
     </li>
+  );
+}
+
+const OUTCOME: Record<State, string> = {
+  waiting: "Waiting",
+  entered: "Entered",
+  target: "Target",
+  stopped: "Stopped",
+  missed: "Missed",
+  expired: "Expired",
+  cancelled: "Cancelled",
+};
+
+/** Setups that are over, newest first, so that they can be looked back on without being taken for an entry. */
+function History({ analysis, timezone }: { analysis: Analysis; timezone: string }) {
+  const over = analysis.setups.filter(({ endedAt }) => endedAt !== null).reverse();
+  if (over.length === 0) return null;
+  return (
+    <details className="group text-xs">
+      <summary className="cursor-pointer text-muted-foreground select-none hover:text-foreground">History: {over.length} setups that are over</summary>
+      <div className="mt-2 max-h-48 overflow-auto">
+        <table className="w-full text-left tabular-nums">
+          <thead className="text-muted-foreground">
+            <tr>
+              <th className="py-1 pr-3 font-normal">Time</th>
+              <th className="py-1 pr-3 font-normal">Side</th>
+              <th className="py-1 pr-3 font-normal">Entry</th>
+              <th className="py-1 pr-3 font-normal">Stop</th>
+              <th className="py-1 pr-3 font-normal">Target</th>
+              <th className="py-1 pr-3 font-normal">Result</th>
+              <th className="py-1 font-normal">Weak</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono">
+            {over.map((setup) => (
+              <tr key={`${setup.at} ${setup.bull}`} className="border-t">
+                <td className="py-1 pr-3 font-sans whitespace-nowrap">{formatDateTime(new Date(setup.at * 1000).toISOString(), timezone)}</td>
+                <td className="py-1 pr-3 font-sans">{setup.bull ? "Buy" : "Sell"}</td>
+                <td className="py-1 pr-3">{setup.entry.toFixed(2)}</td>
+                <td className="py-1 pr-3">{setup.stop.toFixed(2)}</td>
+                <td className="py-1 pr-3">{setup.target.toFixed(2)}</td>
+                <td className={cn("py-1 pr-3 font-sans font-medium", setup.state === "target" ? "text-mint" : setup.state === "stopped" ? "text-destructive" : "text-muted-foreground")}>
+                  {setup.state === "target" ? "+2R " : setup.state === "stopped" ? "−1R " : ""}
+                  {OUTCOME[setup.state]}
+                </td>
+                <td className="py-1 font-sans text-muted-foreground">
+                  {[isSwing(setup.sweep.level) && "swing", setup.trend !== setup.bull && "against 4h", (setup.session === null || setup.session === "Asia") && "session"].filter(Boolean).join(", ") || "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }
