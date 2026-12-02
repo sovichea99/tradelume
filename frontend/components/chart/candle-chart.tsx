@@ -24,7 +24,7 @@ import { useLineEditing } from "@/components/chart/use-line-editing";
 import type { Candle, PriceUpdate } from "@/lib/api";
 import { mergeMinute, toBar, type Bar } from "@/lib/price/bars";
 import { cornersOf, isArea, samePoint, type Drawing, type Point, type Tool } from "@/lib/price/drawings";
-import { analyze, NOTHING, type Analysis, type IctId } from "@/lib/price/ict";
+import { analyze, focused, NOTHING, type Analysis, type IctId } from "@/lib/price/ict";
 import { plotsOf, type IndicatorId, type Plot } from "@/lib/price/indicators";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +55,8 @@ type Props = {
   /** For the direction. */
   fourHours: Candle[] | undefined;
   onAnalysis: (analysis: Analysis) => void;
+  /** Only the setups of the 4h direction in London or New York. */
+  focus: boolean;
   className?: string;
 };
 
@@ -64,7 +66,7 @@ const PALE = "rgba(195, 207, 199, 0.45)";
 type PlotSeries = ISeriesApi<"Line"> | ISeriesApi<"Histogram">;
 
 /** Rising candles are solid, falling candles are hollow, so color is never the only signal. */
-export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, selected, onSelect, onChange, ict, quarters, fourHours, onAnalysis, className }: Props) {
+export default function CandleChart({ candles, update, seconds, timezone, view, indicators, drawings, tool, onDraw, onErase, selected, onSelect, onChange, ict, quarters, fourHours, onAnalysis, focus, className }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<"Candlestick"> | null>(null);
@@ -281,10 +283,13 @@ export default function CandleChart({ candles, update, seconds, timezone, view, 
   // Again for each new candle, when the one before is closed.
   const newest = update?.candle ? Math.floor(Date.parse(update.candle.time) / 1000 / seconds) : 0;
   useEffect(() => {
-    const analysis = ict.length === 0 ? NOTHING : analyze(bars.current, seconds, (quarters ?? []).map(toBar), (fourHours ?? []).map(toBar), Date.now() / 1000);
+    const now = Date.now() / 1000;
+    const all = ict.length === 0 ? NOTHING : analyze(bars.current, seconds, (quarters ?? []).map(toBar), (fourHours ?? []).map(toBar), now);
+    // Newer setups cancel older ones before the filter, as in the test.
+    const analysis = focus ? focused(all, now) : all;
     ictLayer.current?.set(analysis, ict, bars.current.map(({ time }) => time), seconds);
     onAnalysis(analysis);
-  }, [candles, quarters, fourHours, seconds, ict, newest, onAnalysis]);
+  }, [candles, quarters, fourHours, seconds, ict, newest, onAnalysis, focus]);
   useEffect(() => () => onAnalysis(NOTHING), [onAnalysis]);
 
   return (

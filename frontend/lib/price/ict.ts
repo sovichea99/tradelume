@@ -35,7 +35,7 @@ export type Setup = {
   session: Session["name"] | null;
   /** The direction on 4h when the setup was complete, true for up. */
   trend: boolean | null;
-  /** By fixed rules: the near edge of the gap, a little beyond the sweep, and twice the risk. Without spread. */
+  /** By fixed rules: the near edge of the gap, a little beyond the sweep, and three times the risk. Without spread. */
   entry: number;
   stop: number;
   target: number;
@@ -62,7 +62,8 @@ const LEVEL_SWING = 10;
 const LEVEL_LASTS = 100;
 const MIN_GAP = 0.25;
 const STOP_ROOM = 0.1;
-const REWARD = 2;
+// Three times the risk did best in the history test (2024 to 2026), more than two times or closing early.
+const REWARD = 3;
 const ENTER_WITHIN = 24;
 const FOUR_HOURS = 4 * HOUR;
 
@@ -252,6 +253,15 @@ export function shiftsOf(bars: Bar[]): Shift[] {
 }
 
 // ---- Together ----
+
+const FOCUS_SESSIONS = new Set<Session["name"] | null>(["London", "New York", "Silver Bullet"]);
+
+/** Only the setups that agree with the 4h direction and form in London or New York, the one kind that held up in the test. */
+export function focused(analysis: Analysis, now: number): Analysis {
+  const setups = analysis.setups.filter(({ bull, trend, session }) => trend === bull && FOCUS_SESSIONS.has(session));
+  const watch = analysis.watch && analysis.trend === analysis.watch.bull && FOCUS_SESSIONS.has(sessionAt(now)) ? analysis.watch : null;
+  return { ...analysis, setups, watch };
+}
 
 /** The newest sweep that has no setup yet and may still get one. Only a hint: the setup needs the close. */
 function watchOf(bars: Bar[], seconds: number, sweeps: Sweep[], setups: Setup[]): Watch | null {

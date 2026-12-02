@@ -52,7 +52,7 @@ export function IctStatus({ analysis, timezone, intraday, onClose, className }: 
           <dl className={cn("flex flex-wrap gap-x-8 gap-y-1", setup.endedAt !== null && "opacity-60")}>
             <Price label="Entry" value={setup.entry} />
             <Price label="Stop" value={setup.stop} />
-            <Price label="Target, 2R" value={setup.target} />
+            <Price label="Target, 3R" value={setup.target} />
             <Price label="Risk" value={Math.abs(setup.entry - setup.stop)} />
           </dl>
           <ul className="flex flex-wrap gap-x-5 gap-y-1">
@@ -74,7 +74,7 @@ export function IctStatus({ analysis, timezone, intraday, onClose, className }: 
             .filter((state) => count(state) > 0)
             .map((state) => `${count(state)} ${STATE_NAMES[state].toLowerCase()}`)
             .join(", ")}. Too few to mean anything. `}
-        Fixed rules on bid prices without spread, not tested for profit and not advice. Check the trend, the news and your broker&apos;s price yourself.
+        Fixed rules on bid prices without spread. History test 2024 to 2026: only 5m with the 4h direction in London or New York earned, +0.27R a trade, with settings chosen afterwards. Not advice. Check the trend, the news and your broker&apos;s price yourself.
       </p>
     </section>
   );
@@ -138,7 +138,7 @@ function History({ analysis, timezone }: { analysis: Analysis; timezone: string 
                 <td className="py-1 pr-3">{setup.stop.toFixed(2)}</td>
                 <td className="py-1 pr-3">{setup.target.toFixed(2)}</td>
                 <td className={cn("py-1 pr-3 font-sans font-medium", setup.state === "target" ? "text-mint" : setup.state === "stopped" ? "text-destructive" : "text-muted-foreground")}>
-                  {setup.state === "target" ? "+2R " : setup.state === "stopped" ? "−1R " : ""}
+                  {setup.state === "target" ? "+3R " : setup.state === "stopped" ? "−1R " : ""}
                   {OUTCOME[setup.state]}
                 </td>
                 <td className="py-1 font-sans text-muted-foreground">

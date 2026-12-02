@@ -73,6 +73,8 @@ export function ChartPage() {
   const [indicators, setIndicators] = useStored("tradelume-indicators", parseIndicators);
   const [drawings, setDrawings] = useStored(drawingsKey(me.data?.id ?? "", SYMBOL), parseDrawings);
   const [ict, setIct] = useStored("tradelume-ict", parseIct);
+  // On unless turned off.
+  const [focus, setFocus] = useStored("tradelume-ict-focus", (stored) => stored !== false);
   const [analysis, setAnalysis] = useState<Analysis>(NOTHING);
   const [ictOpen, setIctOpen] = useStored("tradelume-ict-box", (stored) => stored !== false);
   const openEntries = currentSetups(analysis).length;
@@ -182,6 +184,8 @@ export function ChartPage() {
               onIndicators={setIndicators}
               ict={ict}
               onIct={setIct}
+              focus={focus}
+              onFocus={(on) => setFocus(() => on)}
               tool={tool}
               onTool={(next) => {
               setTool(next);
@@ -221,6 +225,7 @@ export function ChartPage() {
                   quarters={quarters.data}
                   fourHours={fourHours.data}
                   onAnalysis={setAnalysis}
+                focus={focus}
                   className="size-full"
                 />
               ) : (

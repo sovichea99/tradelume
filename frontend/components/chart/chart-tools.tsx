@@ -23,6 +23,8 @@ type Props = {
   indicators: IndicatorId[];
   onIndicators: (change: (current: IndicatorId[]) => IndicatorId[]) => void;
   ict: IctId[];
+  focus: boolean;
+  onFocus: (on: boolean) => void;
   onIct: (change: (current: IctId[]) => IctId[]) => void;
   tool: Tool | null;
   onTool: (tool: Tool | null) => void;
@@ -37,7 +39,7 @@ type Props = {
   onExpanded: (expanded: boolean) => void;
 };
 
-export function ChartTools({ indicators, onIndicators, ict, onIct, tool, onTool, lines, onClear, selected, onDelete, ictBox, onIctBox, expanded, onExpanded }: Props) {
+export function ChartTools({ indicators, onIndicators, ict, onIct, focus, onFocus, tool, onTool, lines, onClear, selected, onDelete, ictBox, onIctBox, expanded, onExpanded }: Props) {
   const toggle = (id: IndicatorId, on: boolean) =>
     onIndicators((current) => INDICATORS.map((item) => item.id).filter((item) => (item === id ? on : current.includes(item))));
   const toggleIct = (id: IctId, on: boolean) => onIct((current) => ICT.map((item) => item.id).filter((item) => (item === id ? on : current.includes(item))));
@@ -64,6 +66,7 @@ export function ChartTools({ indicators, onIndicators, ict, onIct, tool, onTool,
             {ICT.map(({ id, name, text }) => (
               <Option key={id} name={name} text={text} checked={ict.includes(id)} onChange={(on) => toggleIct(id, on)} />
             ))}
+            <Option name="Only 4h direction + London/NY" text="Entries of the kind that held up in the test" checked={focus} onChange={onFocus} />
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
