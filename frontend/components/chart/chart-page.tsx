@@ -134,7 +134,7 @@ export function ChartPage() {
   }, [tool, expanded, selected]);
 
   const panes = indicators.filter((id) => id === "rsi" || id === "macd").length;
-  const height = expanded ? "min-h-0 flex-1" : HEIGHTS[panes];
+  const height = expanded ? "min-h-0 flex-1 max-xl:min-h-48" : HEIGHTS[panes];
 
   return (
     <div data-chart-expanded={expanded || undefined} className={cn("flex flex-col", expanded ? "min-h-0 flex-1 gap-2" : "gap-6")}>
@@ -196,41 +196,44 @@ export function ChartPage() {
               onExpanded={setExpanded}
             />
           </div>
-          <div className={cn("relative", height)}>
-            {shown && me.data ? (
-              <CandleChart
-                candles={shown}
-                update={update}
-                seconds={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds}
-                timezone={me.data.timezone}
-                view={timeframe}
-                indicators={indicators}
-                drawings={drawings}
-                tool={tool}
-                onDraw={draw}
-                onErase={erase}
-                selected={selected}
-                onSelect={setSelected}
-                onChange={change}
-                ict={ict}
-                quarters={quarters.data}
-                fourHours={fourHours.data}
-                onAnalysis={setAnalysis}
-                className="size-full"
-              />
-            ) : (
-              <div className="size-full">
-                <LoadState error={candles.error ?? me.error} retry={() => void Promise.all([candles.refetch(), me.refetch()])} />
-              </div>
+          {/* Expanded on a wide screen, the setup stands beside the chart, so that the chart keeps its height. */}
+          <div className={cn("flex flex-col gap-2", expanded && "min-h-0 flex-1 xl:flex-row")}>
+            <div className={cn("relative", height, expanded && "xl:min-w-0 xl:flex-1")}>
+              {shown && me.data ? (
+                <CandleChart
+                  candles={shown}
+                  update={update}
+                  seconds={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds}
+                  timezone={me.data.timezone}
+                  view={timeframe}
+                  indicators={indicators}
+                  drawings={drawings}
+                  tool={tool}
+                  onDraw={draw}
+                  onErase={erase}
+                  selected={selected}
+                  onSelect={setSelected}
+                  onChange={change}
+                  ict={ict}
+                  quarters={quarters.data}
+                  fourHours={fourHours.data}
+                  onAnalysis={setAnalysis}
+                  className="size-full"
+                />
+              ) : (
+                <div className="size-full">
+                  <LoadState error={candles.error ?? me.error} retry={() => void Promise.all([candles.refetch(), me.refetch()])} />
+                </div>
+              )}
+              <p role="status" className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center px-4">
+                {shown && tool && <span className="rounded-lg bg-popover px-3 py-1.5 text-sm ring-1 ring-foreground/10">{HINTS[tool]}</span>}
+                {shown && !tool && selected && <span className="sr-only">Selected. Drag it or its points to change it. Delete removes it.</span>}
+              </p>
+            </div>
+            {ict.includes("setup") && shown && me.data && (
+              <IctStatus analysis={analysis} timezone={me.data.timezone} intraday={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds <= 3_600} className={cn(expanded && "xl:w-72 xl:shrink-0 xl:overflow-y-auto")} />
             )}
-            <p role="status" className="pointer-events-none absolute inset-x-0 top-20 z-10 flex justify-center px-4">
-              {shown && tool && <span className="rounded-lg bg-popover px-3 py-1.5 text-sm ring-1 ring-foreground/10">{HINTS[tool]}</span>}
-              {shown && !tool && selected && <span className="sr-only">Selected. Drag it or its points to change it. Delete removes it.</span>}
-            </p>
           </div>
-          {ict.includes("setup") && shown && me.data && (
-            <IctStatus analysis={analysis} timezone={me.data.timezone} intraday={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds <= 3_600} />
-          )}
           <p className={cn("text-muted-foreground", expanded ? "text-[0.625rem] sm:text-xs" : "text-xs")}>
             {me.data && (
               <span className={cn(expanded && "max-sm:hidden")}>Bid prices. Times in {me.data.timezone.replaceAll("_", " ")}; daily candles start at 00:00 UTC. </span>

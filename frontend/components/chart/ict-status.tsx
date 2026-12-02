@@ -14,21 +14,20 @@ const STATE: Record<State, string> = {
 };
 
 /** The newest setup with its levels, to be checked by hand. */
-export function IctStatus({ analysis, timezone, intraday }: { analysis: Analysis; timezone: string; intraday: boolean }) {
+export function IctStatus({ analysis, timezone, intraday, className }: { analysis: Analysis; timezone: string; intraday: boolean; className?: string }) {
   const setup = currentSetups(analysis).at(-1);
   const count = (state: State) => analysis.setups.filter((known) => known.state === state).length;
   return (
-    <section aria-label="ICT setup" className="flex flex-col gap-2 rounded-xl border p-3 text-sm max-sm:group-has-data-chart-expanded/content:max-h-24 max-sm:group-has-data-chart-expanded/content:shrink-0 max-sm:group-has-data-chart-expanded/content:overflow-y-auto max-sm:group-has-data-chart-expanded/content:p-2 max-sm:group-has-data-chart-expanded/content:text-xs">
+    <section aria-label="ICT setup" className={cn("flex flex-col gap-2 rounded-xl border p-3 text-sm", className, "max-sm:group-has-data-chart-expanded/content:max-h-24 max-sm:group-has-data-chart-expanded/content:shrink-0 max-sm:group-has-data-chart-expanded/content:overflow-y-auto max-sm:group-has-data-chart-expanded/content:p-2 max-sm:group-has-data-chart-expanded/content:text-xs")}>
       {!intraday ? (
         <p>ICT setups need a timeframe of 1h or less.</p>
       ) : !setup ? (
-        <p>No ICT entry right now. {analysis.trend !== null && `The 4h direction is ${analysis.trend ? "up" : "down"}.`}</p>
+        <p className="font-medium">No ICT entry now.{analysis.trend !== null && <span className="font-normal text-muted-foreground"> 4h direction {analysis.trend ? "up" : "down"}.</span>}</p>
       ) : (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <p className="flex flex-wrap items-baseline gap-x-3">
               <span className="text-base font-semibold">
-                {setup.endedAt === null ? "" : "No entry now. The last one: "}
                 {setup.bull ? "Buy" : "Sell"} by the ICT rules
               </span>
               <span className="text-muted-foreground">{formatDateTime(new Date(setup.at * 1000).toISOString(), timezone)}</span>

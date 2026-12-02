@@ -1,14 +1,15 @@
 import type { IPrimitivePaneView, ISeriesPrimitive, Logical, SeriesAttachedParameter, Time } from "lightweight-charts";
 
 import { toIndex } from "@/lib/price/drawings";
-import { currentSetups, isSwing, NOTHING, STATE_NAMES, type Analysis, type IctId } from "@/lib/price/ict";
+import { currentSetups, isSwing, NOTHING, type Analysis, type IctId } from "@/lib/price/ict";
 
 const BULL = "#5fd6a4";
 const BEAR = "#ff9c94";
 const GOLD = "#eac15a";
 const MUTED = "#b9c9be";
 const OPEN_GAPS = 8;
-const SHIFTS = 12;
+const SHIFTS = 6;
+const SWEEPS = 4;
 const SETUPS = 3;
 
 type Draw = (context: CanvasRenderingContext2D, size: { width: number; height: number }) => void;
@@ -95,9 +96,17 @@ export class IctLayer implements ISeriesPrimitive<Time> {
         // Highs above their line and lows below, so that two close levels stay readable.
         text(context, name, left + 4, this.y(price) + (high ? -4 : 13), MUTED);
       }
-      for (const { level, bull, extreme, at } of sweeps) {
+      // Key levels always; swings only the newest few, without a name, as they are many.
+      const recent = new Set(sweeps.filter(({ level }) => isSwing(level)).slice(-SWEEPS));
+      for (const sweep of sweeps) {
+        const { level, bull, extreme, at } = sweep;
+        if (isSwing(level) && !recent.has(sweep)) continue;
         const color = bull ? BULL : BEAR;
         line(context, Math.max(this.x(level.from), 0), this.y(level.price), this.x(at), this.y(level.price), color, [2, 3]);
+        if (isSwing(level)) {
+          text(context, "×", this.x(at), this.y(extreme) + (bull ? 12 : -4), color, "center");
+          continue;
+        }
         text(context, `Sweep ${level.name}`, this.x(at), this.y(extreme) + (bull ? 14 : -6), color, "center");
       }
     }
@@ -111,7 +120,7 @@ export class IctLayer implements ISeriesPrimitive<Time> {
     if (this.shown.includes("setup")) {
       const newest = setups.at(-1);
       for (const setup of setups.slice(-SETUPS)) {
-        const { bull, sweep, gap, entry, stop, target, state, endedAt, at } = setup;
+        const { bull, sweep, gap, entry, stop, target, endedAt, at } = setup;
         const left = this.x(gap.from);
         const until = this.x((endedAt ?? at + 12 * this.seconds) + this.seconds);
         const right = endedAt === null ? Math.max(until, width) : until;
@@ -120,7 +129,7 @@ export class IctLayer implements ISeriesPrimitive<Time> {
         line(context, left, this.y(entry), right, this.y(entry), GOLD, []);
         line(context, left, this.y(stop), right, this.y(stop), BEAR, [6, 3]);
         line(context, left, this.y(target), right, this.y(target), BULL, [6, 3]);
-        const name = `${bull ? "Buy" : "Sell"}${isSwing(sweep.level) ? " (swing)" : ""}${state === "waiting" || state === "entered" ? "" : `, ${STATE_NAMES[state].toLowerCase()}`}`;
+        const name = `${bull ? "Buy" : "Sell"}${isSwing(sweep.level) ? " (swing)" : ""}`;
         text(context, `${name} ${entry.toFixed(2)}`, left + 4, this.y(entry) + (bull ? -5 : 13), GOLD);
         text(context, `Stop ${stop.toFixed(2)}`, left + 4, this.y(stop) + (bull ? 13 : -5), BEAR);
         text(context, `Target ${target.toFixed(2)}`, left + 4, this.y(target) + (bull ? -5 : 13), BULL);

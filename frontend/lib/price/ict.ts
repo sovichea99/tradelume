@@ -250,9 +250,9 @@ export function shiftsOf(bars: Bar[]): Shift[] {
 
 // ---- Together ----
 
-/** Open setups, and those that ended within the last 4 hours. Older ones say nothing about now. */
-export function currentSetups({ setups, until }: Analysis): Setup[] {
-  return setups.filter(({ endedAt }) => endedAt === null || until - endedAt <= FOUR_HOURS);
+/** Only open setups: one that is over is no entry, and showing it was mistaken for one. */
+export function currentSetups({ setups }: Analysis): Setup[] {
+  return setups.filter(({ endedAt }) => endedAt === null);
 }
 
 /** The direction of the last structure shift on 4h that was known at that moment. */
