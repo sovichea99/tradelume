@@ -22,7 +22,7 @@ export type Sweep = { level: Level; bull: boolean; /** The furthest price beyond
 export type Gap = { bull: boolean; top: number; bottom: number; /** The candle in the middle. */ from: number; at: number; index: number; filledAt: number | null };
 export type Shift = { bull: boolean; price: number; from: number; at: number; index: number };
 /** Not at the entry yet; in between; or how it ended. Missed: the target came first. Expired: no entry in time. */
-export type State = "waiting" | "entered" | "target" | "stopped" | "missed" | "expired";
+export type State = "waiting" | "entered" | "target" | "stopped" | "missed" | "expired" | "cancelled";
 export type Setup = {
   bull: boolean;
   sweep: Sweep;
@@ -43,7 +43,7 @@ export type Setup = {
   /** When it was decided, or null as long as it is open. */
   endedAt: number | null;
 };
-export const STATE_NAMES: Record<State, string> = { waiting: "Waiting", entered: "Entered", target: "Target", stopped: "Stopped", missed: "Missed", expired: "Expired" };
+export const STATE_NAMES: Record<State, string> = { waiting: "Waiting", entered: "Entered", target: "Target", stopped: "Stopped", missed: "Missed", expired: "Expired", cancelled: "Cancelled" };
 
 /** After a sweep: a setup forms if a candle closes beyond `price`, as long as the sweep's extreme holds until `until`. */
 export type Watch = { bull: boolean; sweep: Sweep; price: number; extreme: number; until: number };
@@ -287,10 +287,12 @@ function trendAt(shifts: Shift[], moment: number): boolean | null {
 }
 
 /** Where one candle touches both the stop and the target, the stop counts: the candle does not tell which came first. */
-function follow(bars: Bar[], index: number, bull: boolean, entry: number, stop: number, target: number): { state: State; endedAt: number | null } {
+function follow(bars: Bar[], index: number, bull: boolean, entry: number, stop: number, target: number, cancelAt: number): { state: State; endedAt: number | null } {
   let entered = false;
   for (let at = index + 1; at < bars.length; at++) {
     const { time, low, high } = bars[at];
+    // A newer setup the other way replaces one that has not been entered.
+    if (!entered && time >= cancelAt) return { state: "cancelled", endedAt: time };
     const enters = bull ? low <= entry : high >= entry;
     const wins = bull ? high >= target : low <= target;
     if (!entered && !enters) {
@@ -308,7 +310,7 @@ function follow(bars: Bar[], index: number, bull: boolean, entry: number, stop: 
 
 /** A sweep, then a shift the same way, with a gap that the move left. */
 function setupsOf(bars: Bar[], seconds: number, trends: Shift[], sweeps: Sweep[], shifts: Shift[], gaps: Gap[]): Setup[] {
-  const setups: Setup[] = [];
+  const setups: (Setup & { index: number })[] = [];
   const average = ranges(bars);
   for (const shift of shifts) {
     const possible = sweeps.filter(
@@ -332,9 +334,18 @@ function setupsOf(bars: Bar[], seconds: number, trends: Shift[], sweeps: Sweep[]
     const end = bars[index];
     // The price has to come back to the entry, so it must not be there or beyond already.
     if (shift.bull ? end.close <= entry : end.close >= entry) continue;
-    setups.push({ bull: shift.bull, sweep, extreme, shift, gap, at: end.time, session: sessionAt(end.time), trend: trendAt(trends, end.time + seconds), entry, stop, target, ...follow(bars, index, shift.bull, entry, stop, target) });
+    setups.push({ bull: shift.bull, sweep, extreme, shift, gap, at: end.time, session: sessionAt(end.time), trend: trendAt(trends, end.time + seconds), entry, stop, target, index, state: "waiting", endedAt: null });
   }
-  return setups;
+  // Known only once all setups are, because a newer one the other way cancels an older one.
+  for (const setup of setups) {
+    const newer = setups.find((other) => other.at > setup.at && other.bull !== setup.bull);
+    Object.assign(setup, follow(bars, setup.index, setup.bull, setup.entry, setup.stop, setup.target, newer ? newer.at + seconds : Infinity));
+  }
+  return setups.map((setup) => {
+    const { index, ...rest } = setup;
+    void index;
+    return rest;
+  });
 }
 
 /** The loaded quarters may be a little old, and the shown candles are live. The newest quarter only tells what is over. */

@@ -13,6 +13,7 @@ const STATE: Record<State, string> = {
   stopped: "Over: the stop was reached.",
   missed: "Over: the target came before the entry.",
   expired: "Over: no entry within 24 candles.",
+  cancelled: "Cancelled: a newer setup formed the other way.",
 };
 
 /** The newest setup with its levels, to be checked by hand. */
@@ -68,7 +69,7 @@ export function IctStatus({ analysis, timezone, intraday, onClose, className }: 
       )}
       <p className="text-xs text-muted-foreground">
         {analysis.setups.length > 0 &&
-          `On these candles: ${(["target", "stopped", "entered", "waiting", "missed", "expired"] as const)
+          `On these candles: ${(["target", "stopped", "entered", "waiting", "missed", "expired", "cancelled"] as const)
             .filter((state) => count(state) > 0)
             .map((state) => `${count(state)} ${STATE_NAMES[state].toLowerCase()}`)
             .join(", ")}. Too few to mean anything. `}
