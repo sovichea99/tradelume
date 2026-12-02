@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartSpline, Eraser, Maximize, Minimize, Minus, RectangleHorizontal, Trash2, TrendingUp, Triangle, type LucideIcon } from "lucide-react";
+import { ChartSpline, Crosshair, Eraser, Maximize, Minimize, Minus, RectangleHorizontal, Trash2, TrendingUp, Triangle, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -30,11 +30,14 @@ type Props = {
   onClear: () => void;
   selected: Drawing["type"] | null;
   onDelete: () => void;
+  /** Null while the ICT entry is not chosen. */
+  ictBox: { open: boolean; entries: number } | null;
+  onIctBox: (open: boolean) => void;
   expanded: boolean;
   onExpanded: (expanded: boolean) => void;
 };
 
-export function ChartTools({ indicators, onIndicators, ict, onIct, tool, onTool, lines, onClear, selected, onDelete, expanded, onExpanded }: Props) {
+export function ChartTools({ indicators, onIndicators, ict, onIct, tool, onTool, lines, onClear, selected, onDelete, ictBox, onIctBox, expanded, onExpanded }: Props) {
   const toggle = (id: IndicatorId, on: boolean) =>
     onIndicators((current) => INDICATORS.map((item) => item.id).filter((item) => (item === id ? on : current.includes(item))));
   const toggleIct = (id: IctId, on: boolean) => onIct((current) => ICT.map((item) => item.id).filter((item) => (item === id ? on : current.includes(item))));
@@ -95,6 +98,20 @@ export function ChartTools({ indicators, onIndicators, ict, onIct, tool, onTool,
         )}
       </div>
 
+      {ictBox && (
+        <Button
+          variant={ictBox.open ? "default" : "ghost"}
+          size="icon-lg"
+          className="relative max-sm:size-8"
+          title={ictBox.open ? "Hide the ICT entry" : "Show the ICT entry"}
+          aria-label={`${ictBox.open ? "Hide" : "Show"} the ICT entry${ictBox.entries > 0 ? `, ${ictBox.entries} open` : ""}`}
+          aria-pressed={ictBox.open}
+          onClick={() => onIctBox(!ictBox.open)}
+        >
+          <Crosshair aria-hidden />
+          {ictBox.entries > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-gold ring-2 ring-background" />}
+        </Button>
+      )}
       <span aria-hidden className="mx-1 h-5 w-px bg-border max-sm:hidden" />
       <Button variant="ghost" size="icon-lg"
               className="max-sm:size-8" title={expanded ? "Shrink chart" : "Expand chart"} aria-label={expanded ? "Shrink chart" : "Expand chart"} onClick={() => onExpanded(!expanded)}>

@@ -136,7 +136,7 @@ export function ChartPage() {
   }, [tool, expanded, selected]);
 
   const panes = indicators.filter((id) => id === "rsi" || id === "macd").length;
-  const height = expanded ? "min-h-0 flex-1 max-xl:min-h-48" : HEIGHTS[panes];
+  const height = expanded ? "min-h-48 flex-1" : HEIGHTS[panes];
 
   return (
     <div data-chart-expanded={expanded || undefined} className={cn("flex flex-col", expanded ? "min-h-0 flex-1 gap-2" : "gap-6")}>
@@ -194,13 +194,14 @@ export function ChartPage() {
                 setDrawings(() => []);
                 setTool(null);
               }}
+              ictBox={ict.includes("setup") ? { open: ictOpen, entries: openEntries } : null}
+              onIctBox={(open) => setIctOpen(() => open)}
               expanded={expanded}
               onExpanded={setExpanded}
             />
           </div>
-          {/* Expanded on a wide screen, the setup stands beside the chart, so that the chart keeps its height. */}
-          <div className={cn("flex flex-col gap-2", expanded && "min-h-0 flex-1 xl:flex-row")}>
-            <div className={cn("relative", height, expanded && "xl:min-w-0 xl:flex-1")}>
+          <div className={cn("flex flex-col gap-2", expanded && "min-h-0 flex-1")}>
+            <div className={cn("relative", height)}>
               {shown && me.data ? (
                 <CandleChart
                   candles={shown}
@@ -233,15 +234,7 @@ export function ChartPage() {
               </p>
             </div>
             {ict.includes("setup") && shown && me.data && ictOpen && (
-              <IctStatus analysis={analysis} timezone={me.data.timezone} intraday={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds <= 3_600} onClose={() => setIctOpen(() => false)} className={cn(expanded && "xl:w-72 xl:shrink-0 xl:overflow-y-auto")} />
-            )}
-            {ict.includes("setup") && shown && me.data && !ictOpen && (
-              <Button variant="outline" size="lg" className="self-start" onClick={() => setIctOpen(() => true)}>
-                ICT entry
-                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", openEntries > 0 ? "bg-gold text-primary-foreground" : "text-muted-foreground")}>
-                  {openEntries > 0 ? `${openEntries} open` : "none"}
-                </span>
-              </Button>
+              <IctStatus analysis={analysis} timezone={me.data.timezone} intraday={TIMEFRAMES.find(({ value }) => value === timeframe)!.seconds <= 3_600} onClose={() => setIctOpen(() => false)} className={cn(expanded && "max-h-40 shrink-0 overflow-y-auto")} />
             )}
           </div>
           <p className={cn("text-muted-foreground", expanded ? "text-[0.625rem] sm:text-xs" : "text-xs")}>
